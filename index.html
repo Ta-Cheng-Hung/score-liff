@@ -65,6 +65,9 @@
     .class-filter-bar label { font-size: 13px; font-weight: bold; color: #1b5e20; white-space: nowrap; }
     .class-filter-bar select { flex: 1; padding: 7px 10px; border: 1px solid #06C755; border-radius: 8px; font-size: 14px; font-weight: bold; color: #111; background: #fff; }
 
+    .class-filter-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+    .filter-row { display: flex; align-items: center; gap: 8px; }
+    .filter-row label { min-width: 96px; }
     .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
     .stat-box { background: #f8f9fa; border: 1px solid #eee; border-radius: 8px; padding: 8px 4px; text-align: center; }
     .stat-num { font-size: 17px; font-weight: bold; color: #06C755; }
@@ -147,10 +150,23 @@
         </div>
       </div>
       <div class="class-filter-bar">
-        <label for="tGlobalClass">🏫 目前班級：</label>
-        <select id="tGlobalClass" onchange="onGlobalClassChange()">
-          <option value="ALL">全部班級</option>
-        </select>
+        <div class="filter-row">
+          <label for="tGlobalClass">🏫 目前班級：</label>
+          <select id="tGlobalClass" onchange="onGlobalClassChange()">
+            <option value="ALL">全部班級</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <label for="tGlobalPool">🔢 組別：</label>
+          <select id="tGlobalPool" onchange="onGlobalPoolChange()">
+            <option value="ALL">全部</option>
+            <option value="1">第 1 組</option><option value="2">第 2 組</option>
+            <option value="3">第 3 組</option><option value="4">第 4 組</option>
+            <option value="5">第 5 組</option><option value="6">第 6 組</option>
+            <option value="7">第 7 組</option><option value="8">第 8 組</option>
+            <option value="9">第 9 組</option><option value="10">第 10 組</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -182,13 +198,14 @@
         <span class="section-label">2. 選擇賽制</span>
         <div class="tabs" id="modeTabs">
           <button type="button" class="tab-btn" data-m="single" onclick="setGroupMode('single')">單打</button>
-          <button type="button" class="tab-btn" data-m="double" onclick="setGroupMode('double')">雙打（2人一隊）</button>
+          <button type="button" class="tab-btn" data-m="double" onclick="setGroupMode('double')">雙打</button>
           <button type="button" class="tab-btn" data-m="team" onclick="setGroupMode('team')">團體賽</button>
         </div>
         <div id="gTeamSizeBox" style="display:none;">
-          <span class="section-label">每隊人數（2～4 人）</span>
+          <span class="section-label">每隊人數（3～6 人）</span>
           <select id="gTeamSize" class="sel" onchange="renderGroupPreview()">
-            <option value="2">2 人一隊</option><option value="3">3 人一隊</option><option value="4">4 人一隊</option>
+            <option value="3">3 人一隊</option><option value="4">4 人一隊</option>
+            <option value="5">5 人一隊</option><option value="6">6 人一隊</option>
           </select>
         </div>
         <span class="section-label">3. 組別編號</span>
@@ -200,7 +217,7 @@
             <button type="button" class="rebind-btn" onclick="selectAllStudents(false)">清除</button>
           </div>
         </div>
-        <div class="sub-info" style="margin:4px 0 8px;">雙打／團體賽會依點選順序，每 2～4 人自動組成一隊。</div>
+        <div class="sub-info" style="margin:4px 0 8px;">雙打／團體賽會依點選順序自動分隊。</div>
         <div id="gStudents"></div>
         <div id="gPreview"></div>
         <button class="btn" id="gCreateBtn" onclick="createMatches()">產生對戰（循環賽）</button>
@@ -386,7 +403,7 @@
     };
 
     document.addEventListener("DOMContentLoaded", function() {
-      logStep("1. 網頁載入完成 (v12)，初始化 LIFF...");
+      logStep("1. 網頁載入完成 (v13)，初始化 LIFF...");
       if (typeof liff === 'undefined') {
         showFatal("無法載入 LINE LIFF SDK，請檢查網路。");
         return;
@@ -490,7 +507,9 @@
 
       const reqClass = presetClass || clsSel.value || "";
       const reqType = typeSel.value || "single";
-      const reqPool = resetPool ? "ALL" : (poolSel.value || "ALL");
+      const teacherOn = document.getElementById("teacherBox").style.display !== "none";
+      const keepPool = teacherOn ? (document.getElementById("tGlobalPool").value || "ALL") : "ALL";
+      const reqPool = resetPool ? keepPool : (poolSel.value || "ALL");
 
       document.getElementById("stRankBody").innerHTML = '<tr><td colspan="7" style="padding:16px; color:#888;">統計計算中...</td></tr>';
 
@@ -506,8 +525,11 @@
         }
 
         if (resetPool) {
+          const plist = (res.pools || []).map(String);
+          if (keepPool !== "ALL" && plist.indexOf(keepPool) < 0) plist.push(keepPool);
           poolSel.innerHTML = '<option value="ALL">全部組別</option>' +
-            (res.pools || []).map(p => '<option value="' + esc(p) + '">第 ' + esc(p) + ' 組</option>').join("");
+            plist.map(p => '<option value="' + esc(p) + '">第 ' + esc(p) + ' 組</option>').join("");
+          poolSel.value = keepPool;
         }
 
         document.getElementById("stTotal").innerText = res.summary.total;
@@ -619,6 +641,17 @@
       }
     }
 
+    function onGlobalPoolChange() {
+      const pool = document.getElementById("tGlobalPool").value;
+      if (tSheet === "__group__") {
+        if (pool !== "ALL") document.getElementById("gPool").value = pool;
+      } else if (tSheet === "__stats__") {
+        loadStats(true);
+      } else {
+        renderTeacherList();
+      }
+    }
+
     function syncFromSubClass(source) {
       if (source === "group") {
         const cls = document.getElementById("gClass").value;
@@ -639,6 +672,8 @@
 
     function initGroupPanel() {
       setGroupMode(gMode);
+      const gp0 = document.getElementById("tGlobalPool").value;
+      if (gp0 !== "ALL") document.getElementById("gPool").value = gp0;
       const globalCls = document.getElementById("tGlobalClass").value;
       if (gInited) {
         if (globalCls && globalCls !== "ALL" && document.getElementById("gClass").value !== globalCls) {
@@ -809,18 +844,23 @@
 
     function renderTeacherList() {
       const selectedCls = document.getElementById("tGlobalClass").value;
+      const selectedPool = document.getElementById("tGlobalPool").value;
+      const poolApplies = (tSheet !== "學生分組表");
       const kw = document.getElementById("tSearch").value.trim().toLowerCase();
       const list = document.getElementById("tList");
       list.innerHTML = "";
 
       const rows = tRows.filter(r => {
         const rowCls = String(r.cells[1] || "").trim();
+        const rowPool = String(r.cells[2] || "").trim();
         const matchCls = (selectedCls === "ALL") || (rowCls === selectedCls);
+        const matchPool = !poolApplies || (selectedPool === "ALL") || (rowPool === selectedPool);
         const matchKw = !kw || r.cells.join(" ").toLowerCase().includes(kw);
-        return matchCls && matchKw;
+        return matchCls && matchPool && matchKw;
       });
 
-      const clsTag = selectedCls === "ALL" ? "全部班級" : selectedCls;
+      const clsTag = (selectedCls === "ALL" ? "全部班級" : selectedCls) +
+                     ((poolApplies && selectedPool !== "ALL") ? " 第 " + selectedPool + " 組" : "");
       document.getElementById("tCount").innerText = `【${clsTag}】共 ${rows.length} 筆` + (rows.length > 50 ? "（僅顯示前 50 筆）" : "");
       
       if (rows.length === 0) {
@@ -852,6 +892,10 @@
         let defaultVal = row ? row.cells[i] : "";
         if (!row && i === 1 && selectedCls !== "ALL") {
           defaultVal = selectedCls;
+        }
+        if (!row && i === 2 && tSheet !== "學生分組表") {
+          const sp = document.getElementById("tGlobalPool").value;
+          if (sp !== "ALL") defaultVal = sp;
         }
         const wrap = document.createElement("div");
         wrap.style.marginBottom = "8px";
