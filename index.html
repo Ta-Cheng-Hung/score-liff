@@ -349,6 +349,7 @@
     let currentMatches = [];
     let selectedMatch = null;
     let teacherClasses = [];
+    let initialTab = "";   // 從圖文選單連結帶入的分頁（?tab=stats）
 
     function callApi(action, data) {
       const token = liffReady ? liff.getAccessToken() : null;
@@ -385,13 +386,18 @@
     };
 
     document.addEventListener("DOMContentLoaded", function() {
-      logStep("1. 網頁載入完成 (v11)，初始化 LIFF...");
+      logStep("1. 網頁載入完成 (v12)，初始化 LIFF...");
       if (typeof liff === 'undefined') {
         showFatal("無法載入 LINE LIFF SDK，請檢查網路。");
         return;
       }
       liff.init({ liffId: MY_LIFF_ID }).then(() => {
         liffReady = true;
+        let q = new URLSearchParams(location.search);
+        if (!q.get("tab") && q.get("liff.state")) {
+          q = new URLSearchParams(decodeURIComponent(q.get("liff.state")).replace(/^\?/, ""));
+        }
+        initialTab = q.get("tab") || "";
         if (!liff.isLoggedIn()) { liff.login(); return; }
         logStep("2. LIFF 初始化成功，查詢賽程中...");
         loadDashboard(true);
@@ -451,10 +457,15 @@
         if (!res || !res.isBound) {
           showBindScreen("");
         } else {
-          if (res.role === "teacher") { showTeacher(res.teacher); return; }
+          if (res.role === "teacher") {
+            if (initialTab === "stats") { tSheet = "__stats__"; initialTab = ""; }
+            showTeacher(res.teacher);
+            return;
+          }
           currentStudent = res.student;
           currentMatches = res.matches || [];
           renderDashboard(currentStudent, currentMatches);
+          if (initialTab === "stats") { initialTab = ""; switchStudentTab("stats"); }
         }
       }).catch(err => {
         showBindScreen("後端讀取失敗：" + err.message);
@@ -484,6 +495,10 @@
       document.getElementById("stRankBody").innerHTML = '<tr><td colspan="7" style="padding:16px; color:#888;">統計計算中...</td></tr>';
 
       callApi("getStats", { peclass: reqClass, matchType: reqType, pool: reqPool }).then(res => {
+        if (res.classes && res.classes.length &&
+            document.getElementById("teacherBox").style.display !== "none") {
+          populateGlobalClassSelect(res.classes);
+        }
         if (res.classes && res.classes.length) {
           clsSel.innerHTML = res.classes.map(c =>
             '<option value="' + esc(c) + '"' + (c === res.currentClass ? ' selected' : '') + '>' + esc(c) + '</option>'
