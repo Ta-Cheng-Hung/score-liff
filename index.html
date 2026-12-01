@@ -368,7 +368,7 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbyha4CwxonBWhr2y4lkEnlqsPjpu7r04HpW-7fzMMfitkHaWcozXC1Pis8OxPAHRA_9DA/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbynyKrQxvqaF8MfxJWwXcH-QBySELUGfclfkdCfTX2q8TPbsRtfkv6vu5xbOuUWDj6U/exec";
 
     let liffReady = false;
     let liffInitError = "";
@@ -726,20 +726,36 @@
     }
     function teamNumbers() { return Object.keys(teamMap()).map(Number).sort((a, b) => a - b); }
 
+    // 該賽制下，哪些隊號可用：團體賽不限人數；雙打僅限剛好 2 人的隊
+    function eligibleTeam(n) {
+      const m = teamMap()[n] || [];
+      return gMode === "double" ? m.length === 2 : m.length >= 1;
+    }
+    function unassignedStudents() { return visibleStudents().filter(s => !(s.team > 0)); }
+
     function refreshTeamAuto() {
       const box = document.getElementById("gTeamAutoBox");
-      if (gMode !== "team") { box.style.display = "none"; return; }
+      if (gMode !== "team" && gMode !== "double") { box.style.display = "none"; return; }
       const nums = teamNumbers();
-      const noTeam = visibleStudents().filter(s => !(s.team > 0)).length;
-      if (!nums.length) {   // 判讀：此班級的 TEAM 欄全空 → 只能手動分組
-        gAuto = false;
-        box.style.display = "none";
-        return;
-      }
+      const noTeam = unassignedStudents();
+      if (!nums.length && !noTeam.length) { gAuto = false; box.style.display = "none"; return; }
+      if (!nums.length) gAuto = false;
       box.style.display = "block";
-      document.getElementById("gTeamAutoInfo").innerText =
-        "已依工作表 TEAM 欄位偵測到 " + nums.length + " 隊（以隊員姓名顯示，隊號僅供後台使用）" + (noTeam ? "，另有 " + noTeam + " 人尚未分隊" : "") +
-        "。啟用後可勾選隊伍直接配對；不啟用則維持手動點選學生分隊。";
+      const unit = gMode === "double" ? "組雙打" : "隊";
+      const okNums = nums.filter(eligibleTeam);
+      let info = nums.length
+        ? "已依工作表 TEAM 欄位偵測到 " + okNums.length + " " + unit + "（以隊員姓名顯示，隊號僅供後台使用）。啟用後可勾選直接配對；不啟用則維持手動點選學生分隊。"
+        : "工作表 TEAM 欄位尚無此班級的分隊資料，請手動點選學生分隊。";
+      if (gMode === "double" && nums.length > okNums.length) {
+        info += "（TEAM 人數不是 2 人者不能用於雙打，已灰色標示。）";
+      }
+      let html = '<div class="sub-info" style="margin-bottom:6px;">' + esc(info) + '</div>';
+      if (noTeam.length) {
+        html += '<div class="sub-info" style="margin-bottom:6px; color:#ef6c00; font-weight:bold;">⚠️ 未在 TEAM 分隊的名單（' + noTeam.length + ' 人）：' +
+                esc(noTeam.map(s => s.name).join("、")) + '</div>';
+      }
+      document.getElementById("gTeamAutoInfo").innerHTML = html;
+      document.getElementById("gAutoToggle").style.display = nums.length ? "" : "none";
       document.getElementById("gAutoToggle").innerText = gAuto ? "改回手動分隊" : "使用 TEAM 分隊";
       const m = teamMap(), tbox = document.getElementById("gTeams");
       tbox.innerHTML = "";
@@ -748,11 +764,13 @@
       const grid = document.createElement("div");
       grid.className = "stu-grid";
       nums.forEach(n => {
+        const ok = eligibleTeam(n);
         const b = document.createElement("button");
         b.type = "button";
         b.className = "stu" + (gTeamSel.indexOf(n) >= 0 ? " on" : "");
         b.innerText = m[n].map(s => s.name).join("、");
         b.title = "共 " + m[n].length + " 人";
+        if (!ok) { b.disabled = true; b.style.opacity = "0.4"; b.title = "TEAM 人數不是 2 人，無法用於雙打"; }
         b.onclick = () => { const i = gTeamSel.indexOf(n); if (i >= 0) gTeamSel.splice(i, 1); else gTeamSel.push(n); renderGroupStudents(); };
         grid.appendChild(b);
       });
@@ -763,7 +781,7 @@
       renderGroupStudents();
     }
     function selectAllTeams(all) {
-      gTeamSel = all ? teamNumbers() : [];
+      gTeamSel = all ? teamNumbers().filter(eligibleTeam) : [];
       renderGroupStudents();
     }
 
@@ -798,7 +816,9 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "stu" + (order ? " on" : "");
-        b.innerText = (order ? order + ". " : "") + s.name;
+        const unassigned = (gMode === "team" || gMode === "double") && !(s.team > 0);
+        b.innerText = (order ? order + ". " : "") + (unassigned ? "⚠️ " : "") + s.name;
+        if (unassigned) { b.style.borderColor = "#ef6c00"; b.style.color = "#ef6c00"; b.title = "未在 TEAM 分隊"; }
         b.onclick = () => toggleStudent(s.id);
         grid.appendChild(b);
       });
@@ -809,10 +829,10 @@
     }
 
     function buildGroups() {
-      if (gMode === "team" && gAuto) {
+      if ((gMode === "team" || gMode === "double") && gAuto) {
         const m = teamMap();
         const nums = gTeamSel.slice().sort((a, b) => a - b);
-        if (nums.length < 2) return { error: "請至少勾選 2 隊才能配對。" };
+        if (nums.length < 2) return { error: "請至少勾選 2 " + (gMode === "double" ? "組" : "隊") + "才能配對。" };
         return { groups: nums.map(n => m[n].map(s => s.id)), teamNos: nums };
       }
       const size = gMode === "single" ? 1 : gMode === "double" ? 2 : Number(document.getElementById("gTeamSize").value);
