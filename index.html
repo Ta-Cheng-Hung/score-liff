@@ -738,12 +738,15 @@
       if (gMode !== "team" && gMode !== "double") { box.style.display = "none"; return; }
       const nums = teamNumbers();
       const noTeam = unassignedStudents();
-      if (!nums.length && !noTeam.length) { gAuto = false; box.style.display = "none"; return; }
+      if (!gStudents.length) { gAuto = false; box.style.display = "none"; return; }
       if (!nums.length) gAuto = false;
-      box.style.display = "block";
+      box.style.display = "block";   // 團體賽／雙打一律顯示功能區與按鈕
       const unit = gMode === "double" ? "組雙打" : "隊";
       const okNums = nums.filter(eligibleTeam);
-      let info = nums.length
+      const oldBackend = gStudents.every(s => s.team === undefined);
+      let info = oldBackend
+        ? "讀不到 TEAM 欄位：請確認已貼上最新版 Code.gs 並重新部署（新增版本）。"
+        : nums.length
         ? "已依工作表 TEAM 欄位偵測到 " + okNums.length + " " + unit + "（以隊員姓名顯示，隊號僅供後台使用）。啟用後可勾選直接配對；不啟用則維持手動點選學生分隊。"
         : "工作表 TEAM 欄位尚無此班級的分隊資料，請手動點選學生分隊。";
       if (gMode === "double" && nums.length > okNums.length) {
@@ -755,7 +758,7 @@
                 esc(noTeam.map(s => s.name).join("、")) + '</div>';
       }
       document.getElementById("gTeamAutoInfo").innerHTML = html;
-      document.getElementById("gAutoToggle").style.display = nums.length ? "" : "none";
+      document.getElementById("gAutoToggle").style.display = "";
       document.getElementById("gAutoToggle").innerText = gAuto ? "改回手動分隊" : "使用 TEAM 分隊";
       const m = teamMap(), tbox = document.getElementById("gTeams");
       tbox.innerHTML = "";
@@ -777,6 +780,7 @@
       tbox.appendChild(grid);
     }
     function toggleAutoMode() {
+      if (!gAuto && !teamNumbers().length) { alert("此班級在「學生分組表」的 TEAM 欄位沒有分隊資料，請改用手動點選分隊。"); return; }
       gAuto = !gAuto; gSel = []; gTeamSel = [];
       renderGroupStudents();
     }
