@@ -90,13 +90,13 @@
 
   <!-- 1. 學號綁定區塊 -->
   <div id="bindBox" class="card" style="display:none;">
-    <h2>🔗 綁定學生學號</h2>
+    <h2>?? 綁定學生學號</h2>
     <p style="font-size:14px; color:#666;">尚未綁定學號，請輸入您的學號以載入個人賽程：</p>
     <input type="text" id="inputStudentId" placeholder="請輸入學號（例：14114157）">
     <button class="btn" id="bindBtn" onclick="doBind()">確認綁定學號</button>
     <button class="btn btn-dark" onclick="closeLiffWindow()">關閉視窗回到 LINE BOT</button>
     <div style="margin-top:14px; border-top:1px solid #eee; padding-top:12px;">
-      <a href="#" onclick="toggleTeacherBind(event)" style="font-size:13px; color:#06C755; font-weight:bold;">👩‍🏫 我是老師（教師綁定）</a>
+      <a href="#" onclick="toggleTeacherBind(event)" style="font-size:13px; color:#06C755; font-weight:bold;">????? 我是老師（教師綁定）</a>
       <div id="teacherBindBox" style="display:none;">
         <input type="text" id="inputTeacherName" placeholder="老師姓名" style="margin-top:8px;">
         <input type="password" id="inputTeacherCode" placeholder="教師驗證碼" style="margin-top:8px; width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; box-sizing:border-box; font-size:15px;">
@@ -117,22 +117,22 @@
         <div class="btn-group-sm">
           <button class="rebind-btn" onclick="showRebind()">切換學號</button>
           <button class="rebind-btn" onclick="doUnbind()">解除綁定</button>
-          <button class="close-top-btn" onclick="closeLiffWindow()">✕ 關閉</button>
+          <button class="close-top-btn" onclick="closeLiffWindow()">? 關閉</button>
         </div>
       </div>
       <div class="tabs" style="margin-top:12px;">
-        <button class="tab-btn active" id="stuTabMatch" onclick="switchStudentTab('match')">📋 我的賽程</button>
-        <button class="tab-btn" id="stuTabStats" onclick="switchStudentTab('stats')">📊 比賽統計與排名</button>
+        <button class="tab-btn active" id="stuTabMatch" onclick="switchStudentTab('match')">?? 我的賽程</button>
+        <button class="tab-btn" id="stuTabStats" onclick="switchStudentTab('stats')">?? 比賽統計與排名</button>
       </div>
     </div>
 
     <div class="card" id="stuMatchCard">
       <div class="header-bar" style="margin-bottom:12px;">
-        <h3 style="margin:0;">📋 我的所有賽程</h3>
-        <button class="rebind-btn" onclick="loadDashboard(false)">↻ 重新整理</button>
+        <h3 style="margin:0;">?? 我的所有賽程</h3>
+        <button class="rebind-btn" onclick="loadDashboard(false)">? 重新整理</button>
       </div>
       <div id="matchList"></div>
-      <button class="btn btn-dark" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
+      <button class="btn btn-dark" onclick="closeLiffWindow()">?? 關閉視窗回到 LINE BOT</button>
     </div>
   </div>
 
@@ -146,18 +146,18 @@
         </div>
         <div class="btn-group-sm">
           <button class="rebind-btn" onclick="doUnbind()">解除綁定</button>
-          <button class="close-top-btn" onclick="closeLiffWindow()">✕ 關閉</button>
+          <button class="close-top-btn" onclick="closeLiffWindow()">? 關閉</button>
         </div>
       </div>
       <div class="class-filter-bar">
         <div class="filter-row">
-          <label for="tGlobalClass">🏫 目前班級：</label>
+          <label for="tGlobalClass">?? 目前班級：</label>
           <select id="tGlobalClass" onchange="onGlobalClassChange()">
             <option value="ALL">全部班級</option>
           </select>
         </div>
         <div class="filter-row">
-          <label for="tGlobalPool">🔢 組別：</label>
+          <label for="tGlobalPool">?? 組別：</label>
           <select id="tGlobalPool" onchange="onGlobalPoolChange()">
             <option value="ALL">全部</option>
             <option value="1">第 1 組</option><option value="2">第 2 組</option>
@@ -176,8 +176,8 @@
         <button class="tab-btn" data-s="雙打紀錄" onclick="setTeacherSheet('雙打紀錄')">雙打紀錄</button>
         <button class="tab-btn" data-s="學生分組表" onclick="setTeacherSheet('學生分組表')">學生名單</button>
         <button class="tab-btn" data-s="團體賽紀錄" onclick="setTeacherSheet('團體賽紀錄')">團體賽</button>
-        <button class="tab-btn" data-s="__group__" onclick="setTeacherSheet('__group__')">🧩 分組配對</button>
-        <button class="tab-btn" data-s="__stats__" onclick="setTeacherSheet('__stats__')">📊 比賽統計</button>
+        <button class="tab-btn" data-s="__group__" onclick="setTeacherSheet('__group__')">?? 分組配對</button>
+        <button class="tab-btn" data-s="__stats__" onclick="setTeacherSheet('__stats__')">?? 比賽統計</button>
       </div>
 
       <div id="tListBox">
@@ -185,8 +185,8 @@
         <div class="header-bar" style="margin:10px 0;">
           <span id="tCount" class="sub-info"></span>
           <div class="btn-group-sm">
-            <button class="rebind-btn" onclick="loadTeacherData()">↻ 重新整理</button>
-            <button class="rebind-btn" style="background:#06C755; color:#fff;" onclick="openRowEditor(null)">➕ 新增</button>
+            <button class="rebind-btn" onclick="loadTeacherData()">? 重新整理</button>
+            <button class="rebind-btn" style="background:#06C755; color:#fff;" onclick="openRowEditor(null)">? 新增</button>
           </div>
         </div>
         <div id="tList"></div>
@@ -202,11 +202,21 @@
           <button type="button" class="tab-btn" data-m="team" onclick="setGroupMode('team')">團體賽</button>
         </div>
         <div id="gTeamSizeBox" style="display:none;">
-          <span class="section-label">每隊人數（3～6 人）</span>
+          <span class="section-label">每隊人數（3∼6 人）</span>
           <select id="gTeamSize" class="sel" onchange="renderGroupPreview()">
             <option value="3">3 人一隊</option><option value="4">4 人一隊</option>
             <option value="5">5 人一隊</option><option value="6">6 人一隊</option>
           </select>
+        </div>
+        <div id="gTeamAutoBox" style="display:none;">
+          <span class="section-label">依工作表 TEAM 欄位分隊</span>
+          <div class="sub-info" id="gTeamAutoInfo" style="margin-bottom:6px;"></div>
+          <div class="btn-group-sm" style="margin-bottom:6px;">
+            <button type="button" class="rebind-btn" onclick="toggleAutoMode()" id="gAutoToggle">使用 TEAM 分隊</button>
+            <button type="button" class="rebind-btn" onclick="selectAllTeams(true)">全選隊伍</button>
+            <button type="button" class="rebind-btn" onclick="selectAllTeams(false)">清除隊伍</button>
+          </div>
+          <div id="gTeams"></div>
         </div>
         <span class="section-label">3. 組別編號</span>
         <input type="text" id="gPool" placeholder="例：1">
@@ -223,15 +233,15 @@
         <button class="btn" id="gCreateBtn" onclick="createMatches()">產生對戰（循環賽）</button>
       </div>
 
-      <button class="btn btn-dark" id="teacherCloseBtn" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
+      <button class="btn btn-dark" id="teacherCloseBtn" onclick="closeLiffWindow()">?? 關閉視窗回到 LINE BOT</button>
     </div>
   </div>
 
   <!-- 共用：比賽統計與積分排行榜區塊 -->
   <div id="statsBox" class="card" style="display:none;">
     <div class="header-bar" style="margin-bottom:10px;">
-      <h3 style="margin:0;">📊 比賽統計與積分榜</h3>
-      <button class="rebind-btn" onclick="loadStats(false)">↻ 更新數據</button>
+      <h3 style="margin:0;">?? 比賽統計與積分榜</h3>
+      <button class="rebind-btn" onclick="loadStats(false)">? 更新數據</button>
     </div>
 
     <div style="display:flex; gap:6px; margin-bottom:8px;">
@@ -271,7 +281,7 @@
       </table>
     </div>
     <div class="sub-info" style="margin-top:8px;">※ 僅採計已完賽 (GAME=yes) 場次；勝場 2 分，依積分 &gt; 淨勝分 &gt; 勝場排序。</div>
-    <button class="btn btn-dark" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
+    <button class="btn btn-dark" onclick="closeLiffWindow()">?? 關閉視窗回到 LINE BOT</button>
   </div>
 
   <!-- 資料編輯視窗 -->
@@ -287,7 +297,7 @@
   <!-- 3. 勾選式對戰成績表單彈窗 -->
   <div id="scoreModal" class="modal-overlay">
     <div class="modal-box">
-      <h3 style="margin-bottom:4px;">✅ 勾選比賽結果</h3>
+      <h3 style="margin-bottom:4px;">? 勾選比賽結果</h3>
       <div id="modalSubTitle" style="font-size:12px; color:#666; margin-bottom:10px;"></div>
 
       <span class="section-label">1. 賽制</span>
@@ -300,45 +310,45 @@
       <div class="set-box" id="boxSet1">
         <div class="set-header">
           <span>第 1 局<span id="w1" class="win-hint"></span></span>
-          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(1, 21, 15)">21:15</button><button type="button" class="chip" onclick="applyQuickScore(1, 15, 21)">15:21</button><button type="button" class="chip" onclick="applyQuickScore(1, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(1, 7, 11)">7:11</button></div>
+          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(1, 11, 9)">11:9</button><button type="button" class="chip" onclick="applyQuickScore(1, 9, 11)">9:11</button><button type="button" class="chip" onclick="applyQuickScore(1, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(1, 7, 11)">7:11</button></div>
         </div>
         <div class="stepper-row" style="font-size:12px; font-weight:bold; margin-bottom:4px;">
           <span class="nA" style="flex:1; text-align:center;"></span><span style="width:10px;"></span><span class="nB" style="flex:1; text-align:center;"></span>
         </div>
         <div class="stepper-row">
-          <div class="stepper"><button type="button" onclick="stepScore('s1_a', -1)">-</button><span id="s1_a">0</span><button type="button" onclick="stepScore('s1_a', 1)">+</button></div>
+          <div class="stepper"><button type="button" onclick="stepScore('s1_a', -1)">-</button><span id="s1_a">11</span><button type="button" onclick="stepScore('s1_a', 1)">+</button></div>
           <strong>:</strong>
-          <div class="stepper"><button type="button" onclick="stepScore('s1_b', -1)">-</button><span id="s1_b">0</span><button type="button" onclick="stepScore('s1_b', 1)">+</button></div>
+          <div class="stepper"><button type="button" onclick="stepScore('s1_b', -1)">-</button><span id="s1_b">11</span><button type="button" onclick="stepScore('s1_b', 1)">+</button></div>
         </div>
       </div>
 
       <div class="set-box" id="boxSet2">
         <div class="set-header">
           <span>第 2 局<span id="w2" class="win-hint"></span></span>
-          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(2, 21, 15)">21:15</button><button type="button" class="chip" onclick="applyQuickScore(2, 15, 21)">15:21</button><button type="button" class="chip" onclick="applyQuickScore(2, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(2, 7, 11)">7:11</button></div>
+          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(2, 11, 9)">11:9</button><button type="button" class="chip" onclick="applyQuickScore(2, 9, 11)">9:11</button><button type="button" class="chip" onclick="applyQuickScore(2, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(2, 7, 11)">7:11</button></div>
         </div>
         <div class="stepper-row" style="font-size:12px; font-weight:bold; margin-bottom:4px;">
           <span class="nA" style="flex:1; text-align:center;"></span><span style="width:10px;"></span><span class="nB" style="flex:1; text-align:center;"></span>
         </div>
         <div class="stepper-row">
-          <div class="stepper"><button type="button" onclick="stepScore('s2_a', -1)">-</button><span id="s2_a">0</span><button type="button" onclick="stepScore('s2_a', 1)">+</button></div>
+          <div class="stepper"><button type="button" onclick="stepScore('s2_a', -1)">-</button><span id="s2_a">11</span><button type="button" onclick="stepScore('s2_a', 1)">+</button></div>
           <strong>:</strong>
-          <div class="stepper"><button type="button" onclick="stepScore('s2_b', -1)">-</button><span id="s2_b">0</span><button type="button" onclick="stepScore('s2_b', 1)">+</button></div>
+          <div class="stepper"><button type="button" onclick="stepScore('s2_b', -1)">-</button><span id="s2_b">11</span><button type="button" onclick="stepScore('s2_b', 1)">+</button></div>
         </div>
       </div>
 
       <div class="set-box" id="boxSet3" style="display:none;">
         <div class="set-header">
           <span>第 3 局 (決勝局)<span id="w3" class="win-hint"></span></span>
-          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(3, 21, 15)">21:15</button><button type="button" class="chip" onclick="applyQuickScore(3, 15, 21)">15:21</button><button type="button" class="chip" onclick="applyQuickScore(3, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(3, 7, 11)">7:11</button></div>
+          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(3, 11, 9)">11:9</button><button type="button" class="chip" onclick="applyQuickScore(3, 9, 11)">9:11</button><button type="button" class="chip" onclick="applyQuickScore(3, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(3, 7, 11)">7:11</button></div>
         </div>
         <div class="stepper-row" style="font-size:12px; font-weight:bold; margin-bottom:4px;">
           <span class="nA" style="flex:1; text-align:center;"></span><span style="width:10px;"></span><span class="nB" style="flex:1; text-align:center;"></span>
         </div>
         <div class="stepper-row">
-          <div class="stepper"><button type="button" onclick="stepScore('s3_a', -1)">-</button><span id="s3_a">0</span><button type="button" onclick="stepScore('s3_a', 1)">+</button></div>
+          <div class="stepper"><button type="button" onclick="stepScore('s3_a', -1)">-</button><span id="s3_a">11</span><button type="button" onclick="stepScore('s3_a', 1)">+</button></div>
           <strong>:</strong>
-          <div class="stepper"><button type="button" onclick="stepScore('s3_b', -1)">-</button><span id="s3_b">0</span><button type="button" onclick="stepScore('s3_b', 1)">+</button></div>
+          <div class="stepper"><button type="button" onclick="stepScore('s3_b', -1)">-</button><span id="s3_b">11</span><button type="button" onclick="stepScore('s3_b', 1)">+</button></div>
         </div>
       </div>
 
@@ -355,9 +365,10 @@
   </div>
 
   <script>
+    const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbynyKrQxvqaF8MfxJWwXcH-QBySELUGfclfkdCfTX2q8TPbsRtfkv6vu5xbOuUWDj6U/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwQkqtdErRrBgu1S9pbqPSyz4KZva3rXKeU5y8O2uVIFoqY_dHRw1bV_sTobGe2mRpwOw/exec";
 
     let liffReady = false;
     let liffInitError = "";
@@ -445,7 +456,7 @@
         return;
       }
 
-      alert("無法自動關閉" + (liffInitError ? "（" + liffInitError + "）" : "（請用 LINE 內的 LIFF 連結開啟）") + "。\n請手動點選左上角「✕」回到 LINE。");
+      alert("無法自動關閉" + (liffInitError ? "（" + liffInitError + "）" : "（請用 LINE 內的 LIFF 連結開啟）") + "。\n請手動點選左上角「?」回到 LINE。");
     }
 
     function showBindScreen(hintText) {
@@ -667,6 +678,7 @@
     }
 
     let gStudents = [], gSel = [], gMode = "single", gInited = false;
+    let gAuto = false, gTeamSel = [];   // gAuto：團體賽改用 TEAM 欄位分隊；gTeamSel：已勾選的隊號
     let gDone = { single: {}, double: {}, team: {} };
     function visibleStudents() { return gStudents.filter(s => !gDone[gMode][s.id]); }
 
@@ -702,20 +714,69 @@
       callApi("teacherRoster", { peclass: cls }).then(res => {
         gStudents = res.students || [];
         gDone = { single: {}, double: {}, team: {} };
-        gSel = [];
+        gSel = []; gTeamSel = [];
         renderGroupStudents();
       }).catch(err => { document.getElementById("gStudents").innerText = "讀取失敗：" + err.message; });
+    }
+
+    function teamMap() {
+      const m = {};
+      visibleStudents().forEach(s => { if (s.team > 0) (m[s.team] = m[s.team] || []).push(s); });
+      return m;
+    }
+    function teamNumbers() { return Object.keys(teamMap()).map(Number).sort((a, b) => a - b); }
+
+    function refreshTeamAuto() {
+      const box = document.getElementById("gTeamAutoBox");
+      if (gMode !== "team") { box.style.display = "none"; return; }
+      const nums = teamNumbers();
+      const noTeam = visibleStudents().filter(s => !(s.team > 0)).length;
+      if (!nums.length) {   // 判讀：此班級的 TEAM 欄全空 → 只能手動分組
+        gAuto = false;
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      document.getElementById("gTeamAutoInfo").innerText =
+        "已依工作表 TEAM 欄位偵測到 " + nums.length + " 隊（以隊員姓名顯示，隊號僅供後台使用）" + (noTeam ? "，另有 " + noTeam + " 人尚未分隊" : "") +
+        "。啟用後可勾選隊伍直接配對；不啟用則維持手動點選學生分隊。";
+      document.getElementById("gAutoToggle").innerText = gAuto ? "改回手動分隊" : "使用 TEAM 分隊";
+      const m = teamMap(), tbox = document.getElementById("gTeams");
+      tbox.innerHTML = "";
+      tbox.style.display = gAuto ? "block" : "none";
+      if (!gAuto) return;
+      const grid = document.createElement("div");
+      grid.className = "stu-grid";
+      nums.forEach(n => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "stu" + (gTeamSel.indexOf(n) >= 0 ? " on" : "");
+        b.innerText = m[n].map(s => s.name).join("、");
+        b.title = "共 " + m[n].length + " 人";
+        b.onclick = () => { const i = gTeamSel.indexOf(n); if (i >= 0) gTeamSel.splice(i, 1); else gTeamSel.push(n); renderGroupStudents(); };
+        grid.appendChild(b);
+      });
+      tbox.appendChild(grid);
+    }
+    function toggleAutoMode() {
+      gAuto = !gAuto; gSel = []; gTeamSel = [];
+      renderGroupStudents();
+    }
+    function selectAllTeams(all) {
+      gTeamSel = all ? teamNumbers() : [];
+      renderGroupStudents();
     }
 
     function setGroupMode(m) {
       gMode = m;
       document.querySelectorAll("#modeTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.m === m));
       document.getElementById("gTeamSizeBox").style.display = (m === "team") ? "block" : "none";
-      gSel = [];
+      gSel = []; gTeamSel = []; gAuto = false;
       if (gStudents.length) renderGroupStudents(); else renderGroupPreview();
     }
 
     function toggleStudent(id) {
+      if (gAuto) { gAuto = false; gTeamSel = []; }   // 手動點選學生時自動切回手動分隊
       const i = gSel.indexOf(id);
       if (i >= 0) gSel.splice(i, 1); else gSel.push(id);
       renderGroupStudents();
@@ -742,11 +803,18 @@
         grid.appendChild(b);
       });
       box.appendChild(grid);
-      document.getElementById("gSelCount").innerText = gSel.length;
+      document.getElementById("gSelCount").innerText = gAuto ? gTeamSel.reduce((n, t) => n + (teamMap()[t] || []).length, 0) : gSel.length;
+      refreshTeamAuto();
       renderGroupPreview();
     }
 
     function buildGroups() {
+      if (gMode === "team" && gAuto) {
+        const m = teamMap();
+        const nums = gTeamSel.slice().sort((a, b) => a - b);
+        if (nums.length < 2) return { error: "請至少勾選 2 隊才能配對。" };
+        return { groups: nums.map(n => m[n].map(s => s.id)), teamNos: nums };
+      }
       const size = gMode === "single" ? 1 : gMode === "double" ? 2 : Number(document.getElementById("gTeamSize").value);
       if (size > 1 && gSel.length % size !== 0) {
         return { error: "已選 " + gSel.length + " 人，無法平均分成每隊 " + size + " 人（人數需為 " + size + " 的倍數）。" };
@@ -759,14 +827,14 @@
 
     function renderGroupPreview() {
       const el = document.getElementById("gPreview");
-      if (!gSel.length) { el.innerHTML = ""; return; }
+      if (!gSel.length && !(gAuto && gTeamSel.length)) { el.innerHTML = ""; return; }
       const r = buildGroups();
       if (r.error) { el.innerHTML = '<div class="err-msg" style="display:block;">' + esc(r.error) + '</div>'; return; }
       const nm = id => (gStudents.find(s => s.id === id) || {}).name || id;
       const n = r.groups.length;
       let html = "";
       if (gMode !== "single") {
-        html += r.groups.map((g, i) => '<div class="sub-info">隊伍 ' + (i + 1) + '：' + esc(g.map(nm).join(" & ")) + '</div>').join("");
+        html += r.groups.map((g, i) => '<div class="sub-info">' + '隊伍 ' + (i + 1) + '：' + esc(g.map(nm).join(" & ")) + '</div>').join("");
       }
       html += '<div style="font-size:13px; font-weight:bold; margin-top:6px;">共 ' + n + (gMode === "single" ? " 位選手" : " 隊") +
               '，將產生 ' + (n * (n - 1) / 2) + ' 場對戰（循環賽）</div>';
@@ -786,10 +854,10 @@
 
       const btn = document.getElementById("gCreateBtn");
       btn.disabled = true; btn.innerText = "建立中...";
-      callApi("teacherCreateMatches", { mode: gMode, peclass: cls, pool: pool, groups: r.groups }).then(res => {
+      callApi("teacherCreateMatches", { mode: gMode, peclass: cls, pool: pool, groups: r.groups, teamNos: r.teamNos || [] }).then(res => {
         alert(res.message);
         r.groups.forEach(g => g.forEach(id => { gDone[gMode][id] = true; }));
-        gSel = [];
+        gSel = []; gTeamSel = [];
         renderGroupStudents();
       }).catch(err => alert("建立失敗：" + err.message))
         .finally(() => { btn.disabled = false; btn.innerText = "產生對戰（循環賽）"; });
@@ -804,7 +872,7 @@
     function showTeacher(t) {
       ["loadingBox", "bindBox", "dashboardBox", "statsBox"].forEach(id => document.getElementById(id).style.display = "none");
       document.getElementById("teacherBox").style.display = "block";
-      document.getElementById("teacherTitle").innerText = "👩‍🏫 " + t.name + " 老師";
+      document.getElementById("teacherTitle").innerText = "????? " + t.name + " 老師";
       loadTeacherData();
     }
 
@@ -864,7 +932,7 @@
       document.getElementById("tCount").innerText = `【${clsTag}】共 ${rows.length} 筆` + (rows.length > 50 ? "（僅顯示前 50 筆）" : "");
       
       if (rows.length === 0) {
-        list.innerHTML = '<div class="sub-info" style="text-align:center; padding:18px;">此班級目前無資料，可點擊右上角「➕ 新增」。</div>';
+        list.innerHTML = '<div class="sub-info" style="text-align:center; padding:18px;">此班級目前無資料，可點擊右上角「? 新增」。</div>';
         return;
       }
 
@@ -875,8 +943,8 @@
         div.innerHTML =
           '<div class="sub-info" style="word-break:break-all;">第 ' + r.rowIndex + ' 列：' + esc(txt) + '</div>' +
           '<div style="display:flex; gap:8px; margin-top:8px;">' +
-          '<button class="rebind-btn" onclick="openRowEditor(' + r.rowIndex + ')">✏️ 修改</button>' +
-          '<button class="rebind-btn" style="color:#d32f2f;" onclick="deleteRow(' + r.rowIndex + ')">🗑 刪除</button></div>';
+          '<button class="rebind-btn" onclick="openRowEditor(' + r.rowIndex + ')">?? 修改</button>' +
+          '<button class="rebind-btn" style="color:#d32f2f;" onclick="deleteRow(' + r.rowIndex + ')">?? 刪除</button></div>';
         list.appendChild(div);
       });
     }
@@ -885,7 +953,7 @@
       tEditRow = rowIndex || null;
       const row = rowIndex ? tRows.find(r => r.rowIndex === rowIndex) : null;
       const selectedCls = document.getElementById("tGlobalClass").value;
-      document.getElementById("rowModalTitle").innerText = rowIndex ? "✏️ 修改 " + tSheet + " 第 " + rowIndex + " 列" : "➕ 新增資料（" + tSheet + "）";
+      document.getElementById("rowModalTitle").innerText = rowIndex ? "?? 修改 " + tSheet + " 第 " + rowIndex + " 列" : "? 新增資料（" + tSheet + "）";
       const box = document.getElementById("rowFields");
       box.innerHTML = "";
       tHeaders.forEach((h, i) => {
@@ -958,14 +1026,14 @@
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="sub-info">【${m.typeLabel}】${m.peclass} - 第 ${m.pool} 組 (#${m.matchNo})</span>
             <span class="badge ${isDone ? 'badge-yes' : 'badge-no'}">
-              ${isDone ? '✅ 已有資料 (GAME=yes)' : '⏳ 需輸入成績 (GAME=no)'}
+              ${isDone ? '? 已有資料 (GAME=yes)' : '? 需輸入成績 (GAME=no)'}
             </span>
           </div>
           <div class="vs-title">${m.sideA.name}  VS  ${m.sideB.name}</div>
           <div class="sub-info">
             ${isDone
               ? `總分：<strong>${m.scoreA} : ${m.scoreB}</strong> ｜ 勝方：<strong>${m.winName}</strong>`
-              : `<span style="color:#ef6c00;">👉 點擊此卡片勾選對戰結果</span>`}
+              : `<span style="color:#ef6c00;">?? 點擊此卡片勾選對戰結果</span>`}
           </div>
         `;
         if (!isDone) div.onclick = () => openScoreModal(m);
@@ -976,11 +1044,11 @@
     function openScoreModal(match) {
       selectedMatch = match;
       document.getElementById("modalSubTitle").innerText = `【${match.typeLabel}】${match.peclass} 第 ${match.pool} 組`;
-      document.querySelectorAll(".nA").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "左・" + match.sideA.name : el.innerText; });
-      document.querySelectorAll(".nB").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "右・" + match.sideB.name : el.innerText; });
+      document.querySelectorAll(".nA").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "左?" + match.sideA.name : el.innerText; });
+      document.querySelectorAll(".nB").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "右?" + match.sideB.name : el.innerText; });
 
       document.querySelector('input[name="gameFormat"][value="bo3"]').checked = true;
-      ["s1_a", "s1_b", "s2_a", "s2_b", "s3_a", "s3_b"].forEach(id => setVal(id, 0));
+      ["s1_a", "s1_b", "s2_a", "s2_b", "s3_a", "s3_b"].forEach(id => setVal(id, DEFAULT_SCORE));
       document.getElementById("confirmCheck").checked = true;
       updateSets();
       document.getElementById("scoreModal").style.display = "flex";
@@ -1026,7 +1094,7 @@
       if (r.done && selectedMatch) {
         const side = r.winner === "A" ? selectedMatch.sideA : selectedMatch.sideB;
         el.className = "result-ok";
-        el.innerText = "🏆 勝方：" + (r.winner === "A" ? "左・" : "右・") + side.name + "（局數 " + r.wa + " : " + r.wb + "）";
+        el.innerText = "?? 勝方：" + (r.winner === "A" ? "左?" : "右?") + side.name + "（局數 " + r.wa + " : " + r.wb + "）";
       } else {
         el.className = "result-wait";
         el.innerText = "請輸入各局比分（不可平手），系統會依比分自動判定勝方。";
@@ -1092,7 +1160,7 @@
           renderDashboard(currentStudent, currentMatches);
         }
 
-        const msgText = `✅ 賽程成績登錄完成！\n項目：${matchCopy.typeLabel} (第 ${matchCopy.pool} 組)\n對戰：${matchCopy.sideA.name} vs ${matchCopy.sideB.name}\n總分：${res.scoreText}\n勝方：${res.winner}`;
+        const msgText = `? 賽程成績登錄完成！\n項目：${matchCopy.typeLabel} (第 ${matchCopy.pool} 組)\n對戰：${matchCopy.sideA.name} vs ${matchCopy.sideB.name}\n總分：${res.scoreText}\n勝方：${res.winner}`;
 
         const finish = function() {
           alert(`登記成功！勝方：${res.winner}`);
