@@ -228,6 +228,14 @@
           </div>
         </div>
         <div class="sub-info" style="margin:4px 0 8px;">雙打／團體賽會依點選順序自動分隊。</div>
+        <label style="display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="gReuse" onchange="onReuseChange()" style="width:18px; height:18px; accent-color:#06C755;">
+          <span>顯示已配對的學生（可重複組隊）</span>
+        </label>
+        <div class="btn-group-sm" style="margin-bottom:6px;">
+          <button type="button" class="rebind-btn" style="background:#06C755; color:#fff;" onclick="addExtraGroup()">➕ 將已選學生加入為一組（自訂搭檔／隊伍）</button>
+        </div>
+        <div id="gExtraList"></div>
         <div id="gStudents"></div>
         <div id="gPreview"></div>
         <button class="btn" id="gCreateBtn" onclick="createMatches()">產生對戰（循環賽）</button>
@@ -368,7 +376,7 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbyha4CwxonBWhr2y4lkEnlqsPjpu7r04HpW-7fzMMfitkHaWcozXC1Pis8OxPAHRA_9DA/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwU9QNKE_V36xASCxuIA4bD8McQgwGef4hHyjOg-A0dUBhmWd7JqGvn7DzVSYH6Zlngng/exec";
 
     let liffReady = false;
     let liffInitError = "";
@@ -678,9 +686,9 @@
     }
 
     let gStudents = [], gSel = [], gMode = "single", gInited = false;
-    let gAuto = false, gTeamSel = [];   // gAuto：團體賽改用 TEAM 欄位分隊；gTeamSel：已勾選的隊號
+    let gAuto = false, gTeamSel = [], gExtra = [], gReuse = false;   // gExtra：自訂加入的組合（可含已配對者）   // gAuto：團體賽改用 TEAM 欄位分隊；gTeamSel：已勾選的隊號
     let gDone = { single: {}, double: {}, team: {} };
-    function visibleStudents() { return gStudents.filter(s => !gDone[gMode][s.id]); }
+    function visibleStudents() { return gReuse ? gStudents : gStudents.filter(s => !gDone[gMode][s.id]); }
 
     function initGroupPanel() {
       setGroupMode(gMode);
@@ -714,7 +722,7 @@
       callApi("teacherRoster", { peclass: cls }).then(res => {
         gStudents = res.students || [];
         gDone = { single: {}, double: {}, team: {} };
-        gSel = []; gTeamSel = [];
+        gSel = []; gTeamSel = []; gExtra = [];
         renderGroupStudents();
       }).catch(err => { document.getElementById("gStudents").innerText = "讀取失敗：" + err.message; });
     }
@@ -793,12 +801,11 @@
       gMode = m;
       document.querySelectorAll("#modeTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.m === m));
       document.getElementById("gTeamSizeBox").style.display = (m === "team") ? "block" : "none";
-      gSel = []; gTeamSel = []; gAuto = false;
+      gSel = []; gTeamSel = []; gExtra = []; gAuto = false;
       if (gStudents.length) renderGroupStudents(); else renderGroupPreview();
     }
 
     function toggleStudent(id) {
-      if (gAuto) { gAuto = false; gTeamSel = []; }   // 手動點選學生時自動切回手動分隊
       const i = gSel.indexOf(id);
       if (i >= 0) gSel.splice(i, 1); else gSel.push(id);
       renderGroupStudents();
@@ -827,41 +834,76 @@
         grid.appendChild(b);
       });
       box.appendChild(grid);
-      document.getElementById("gSelCount").innerText = gAuto ? gTeamSel.reduce((n, t) => n + (teamMap()[t] || []).length, 0) : gSel.length;
+      document.getElementById("gSelCount").innerText = gSel.length;
+      renderExtraList();
       refreshTeamAuto();
       renderGroupPreview();
     }
 
+    function groupSize() { return gMode === "single" ? 1 : gMode === "double" ? 2 : Number(document.getElementById("gTeamSize").value); }
+    function nm_(id) { return (gStudents.find(s => s.id === id) || {}).name || id; }
+    function countMatches(groups) {
+      let c = 0;
+      for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+        if (!groups[i].some(id => groups[j].indexOf(id) >= 0)) c++;
+      }
+      return c;
+    }
+    function onReuseChange() {
+      gReuse = document.getElementById("gReuse").checked;
+      gSel = [];
+      renderGroupStudents();
+    }
+    function addExtraGroup() {
+      const size = groupSize();
+      if (gMode === "single") { alert("單打不需要自訂組合，直接點選選手即可。"); return; }
+      if (gSel.length !== size) { alert("此賽制每組需 " + size + " 人，目前已選 " + gSel.length + " 人。"); return; }
+      const key = g => g.slice().sort().join("|");
+      if (gExtra.some(g => key(g) === key(gSel))) { alert("這個組合已經加入。"); return; }
+      gExtra.push(gSel.slice());
+      gSel = [];
+      renderGroupStudents();
+    }
+    function removeExtraGroup(i) { gExtra.splice(i, 1); renderGroupStudents(); }
+    function renderExtraList() {
+      const el = document.getElementById("gExtraList");
+      if (!gExtra.length) { el.innerHTML = ""; return; }
+      el.innerHTML = '<div class="sub-info" style="margin-bottom:4px;">自訂組合（' + gExtra.length + ' 組）：</div>' +
+        gExtra.map((g, i) => '<div class="sub-info" style="display:flex; justify-content:space-between; gap:8px; margin-bottom:3px;"><span>' +
+          esc(g.map(nm_).join(" & ")) + '</span><button type="button" class="rebind-btn" onclick="removeExtraGroup(' + i + ')">✖ 移除</button></div>').join("");
+    }
+
     function buildGroups() {
+      const size = groupSize();
+      const groups = [], teamNos = [];
       if ((gMode === "team" || gMode === "double") && gAuto) {
         const m = teamMap();
-        const nums = gTeamSel.slice().sort((a, b) => a - b);
-        if (nums.length < 2) return { error: "請至少勾選 2 " + (gMode === "double" ? "組" : "隊") + "才能配對。" };
-        return { groups: nums.map(n => m[n].map(s => s.id)), teamNos: nums };
+        gTeamSel.slice().sort((a, b) => a - b).forEach(n => { groups.push(m[n].map(s => s.id)); teamNos.push(n); });
       }
-      const size = gMode === "single" ? 1 : gMode === "double" ? 2 : Number(document.getElementById("gTeamSize").value);
-      if (size > 1 && gSel.length % size !== 0) {
-        return { error: "已選 " + gSel.length + " 人，無法平均分成每隊 " + size + " 人（人數需為 " + size + " 的倍數）。" };
+      gExtra.forEach(g => { groups.push(g.slice()); teamNos.push(0); });   // 自訂組合：隊號由後台自動編
+      if (!gAuto) {   // 手動模式：已選學生依序切組
+        if (size > 1 && gSel.length % size !== 0) {
+          return { error: "已選 " + gSel.length + " 人，無法平均分成每組 " + size + " 人（人數需為 " + size + " 的倍數）。" };
+        }
+        for (let i = 0; i < gSel.length; i += size) { groups.push(gSel.slice(i, i + size)); teamNos.push(0); }
       }
-      const groups = [];
-      for (let i = 0; i < gSel.length; i += size) groups.push(gSel.slice(i, i + size));
-      if (groups.length < 2) return { error: "至少需要 2 " + (size === 1 ? "位選手" : "隊") + " 才能配對。" };
-      return { groups: groups };
+      if (groups.length < 2) return { error: "至少需要 2 " + (size === 1 ? "位選手" : "組／隊") + " 才能配對。" };
+      return { groups: groups, teamNos: teamNos, reuse: gReuse || gExtra.length > 0 };
     }
 
     function renderGroupPreview() {
       const el = document.getElementById("gPreview");
-      if (!gSel.length && !(gAuto && gTeamSel.length)) { el.innerHTML = ""; return; }
+      if (!gSel.length && !gExtra.length && !(gAuto && gTeamSel.length)) { el.innerHTML = ""; return; }
       const r = buildGroups();
       if (r.error) { el.innerHTML = '<div class="err-msg" style="display:block;">' + esc(r.error) + '</div>'; return; }
       const nm = id => (gStudents.find(s => s.id === id) || {}).name || id;
-      const n = r.groups.length;
+      const n = r.groups.length, cnt = countMatches(r.groups);
       let html = "";
       if (gMode !== "single") {
         html += r.groups.map((g, i) => '<div class="sub-info">' + '隊伍 ' + (i + 1) + '：' + esc(g.map(nm).join(" & ")) + '</div>').join("");
       }
       html += '<div style="font-size:13px; font-weight:bold; margin-top:6px;">共 ' + n + (gMode === "single" ? " 位選手" : " 隊") +
-              '，將產生 ' + (n * (n - 1) / 2) + ' 場對戰（循環賽）</div>';
+              '，將產生 ' + cnt + ' 場對戰（循環賽）' + (cnt < n * (n - 1) / 2 ? '，另有 ' + (n * (n - 1) / 2 - cnt) + ' 場因選手重疊而略過' : '') + '</div>';
       el.innerHTML = '<div class="set-box" style="margin-top:10px;">' + html + '</div>';
     }
 
@@ -874,14 +916,14 @@
       if (r.error) { alert(r.error); return; }
       const label = { single: "單打", double: "雙打", team: "團體賽" }[gMode];
       const n = r.groups.length;
-      if (!confirm("確定建立【" + cls + "】第 " + pool + " 組的" + label + "對戰嗎？\n共 " + n + " 組，將產生 " + (n * (n - 1) / 2) + " 場（已存在的對戰會自動略過）。")) return;
+      if (!confirm("確定建立【" + cls + "】第 " + pool + " 組的" + label + "對戰嗎？\n共 " + n + " 組，將產生 " + countMatches(r.groups) + " 場（已存在的對戰會自動略過）。")) return;
 
       const btn = document.getElementById("gCreateBtn");
       btn.disabled = true; btn.innerText = "建立中...";
-      callApi("teacherCreateMatches", { mode: gMode, peclass: cls, pool: pool, groups: r.groups, teamNos: r.teamNos || [] }).then(res => {
+      callApi("teacherCreateMatches", { mode: gMode, peclass: cls, pool: pool, groups: r.groups, teamNos: r.teamNos || [], allowReuse: !!r.reuse }).then(res => {
         alert(res.message);
         r.groups.forEach(g => g.forEach(id => { gDone[gMode][id] = true; }));
-        gSel = []; gTeamSel = [];
+        gSel = []; gTeamSel = []; gExtra = [];
         renderGroupStudents();
       }).catch(err => alert("建立失敗：" + err.message))
         .finally(() => { btn.disabled = false; btn.innerText = "產生對戰（循環賽）"; });
