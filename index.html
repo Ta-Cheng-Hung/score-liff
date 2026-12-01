@@ -131,6 +131,12 @@
         <h3 style="margin:0;">📋 我的所有賽程</h3>
         <button class="rebind-btn" onclick="loadDashboard(false)">🔄 重新整理</button>
       </div>
+      <div class="tabs" id="matchFilterBar" style="margin-bottom:10px;">
+        <button class="tab-btn active" data-f="all" onclick="setMatchFilter('all')">所有賽程</button>
+        <button class="tab-btn" data-f="single" onclick="setMatchFilter('single')">單打</button>
+        <button class="tab-btn" data-f="double" onclick="setMatchFilter('double')">雙打</button>
+        <button class="tab-btn" data-f="team" onclick="setMatchFilter('team')">團體賽</button>
+      </div>
       <div id="matchList"></div>
       <button class="btn btn-dark" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
     </div>
@@ -376,13 +382,14 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbzUpv8zUDMQGkQuHU8GlmndCt8BhieA3HAfqhmAFGbIJVGhgnvdd66Ks49uVOdlXpFMJQ/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbyRizLi1i4BbCX5Ggvb0hubI7nZ8QcHUXmm0ZKI8BQGMeysYF_rKyKx3TtsqV9liBMfoQ/exec";
 
     let liffReady = false;
     let liffInitError = "";
     let currentLineUserId = "";
     let currentStudent = null;
     let currentMatches = [];
+    let matchFilter = "all";   // 我的賽程篩選：all / single / double / team
     let selectedMatch = null;
     let teacherClasses = [];
     let initialTab = "";   // 從圖文選單連結帶入的分頁（?tab=stats）
@@ -1079,12 +1086,24 @@
       const listEl = document.getElementById("matchList");
       listEl.innerHTML = "";
 
-      if (!matches || matches.length === 0) {
-        listEl.innerHTML = '<div style="text-align:center; color:#888; padding:20px;">目前尚未安排任何賽程。</div>';
+      // 篩選按鈕：顯示各類賽程數量
+      const all = matches || [];
+      const labels = { all: "所有賽程", single: "單打", double: "雙打", team: "團體賽" };
+      document.querySelectorAll("#matchFilterBar .tab-btn").forEach(b => {
+        const f = b.dataset.f;
+        const cnt = f === "all" ? all.length : all.filter(m => m.matchType === f).length;
+        b.innerText = labels[f] + "（" + cnt + "）";
+        b.classList.toggle("active", f === matchFilter);
+      });
+      const shown = matchFilter === "all" ? all : all.filter(m => m.matchType === matchFilter);
+
+      if (shown.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center; color:#888; padding:20px;">' +
+          (all.length === 0 ? "目前尚未安排任何賽程。" : "此類別目前沒有賽程。") + '</div>';
         return;
       }
 
-      matches.forEach(m => {
+      shown.forEach(m => {
         const isDone = m.gameStatus === 'yes';
         const div = document.createElement("div");
         div.className = `match-item ${isDone ? 'done' : 'pending'}`;
@@ -1105,6 +1124,11 @@
         if (!isDone) div.onclick = () => openScoreModal(m);
         listEl.appendChild(div);
       });
+    }
+
+    function setMatchFilter(f) {
+      matchFilter = f;
+      renderDashboard(currentStudent, currentMatches);
     }
 
     function openScoreModal(match) {
