@@ -214,6 +214,1399 @@
             <option value="5">5 人一隊</option><option value="6">6 人一隊</option>
           </select>
         </div>
+        <div id="gPoolBox" style="display:none; background:#f4f8ff; border:1px solid #c5d7f5; border-radius:10px; padding:10px; margin-bottom:10px;">
+          <span class="section-label">組別分配（學生分組表 <span id="gPoolColName"></span>）</span>
+          <div class="sub-info" id="gPoolSummary" style="margin-bottom:6px;"></div>
+          <div class="btn-group-sm" style="margin-bottom:8px;">
+            <button type="button" class="rebind-btn" onclick="loadPoolMembers()">📥 載入「組別編號」該組成員</button>
+          </div>
+          <div class="sub-info" style="font-weight:bold; margin-bottom:4px;">未分配組別名單（<span id="gUnCount">0</span> 人，可勾選後分配）：</div>
+          <div id="gUnassigned" style="margin-bottom:8px;"></div>
+          <div class="sub-info" style="font-weight:bold; margin-bottom:4px;">已分配名單（點選可修改組別）：</div>
+          <div id="gAssigned" style="margin-bottom:8px;"></div>
+          <div class="sub-info" style="margin-bottom:6px;">已勾選 <span id="gAssignSelCount">0</span> 人</div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:6px;">
+            <input type="checkbox" id="gAssignInsert" checked style="width:18px; height:18px; accent-color:#06C755;">
+            <span>分配後同時插入該組賽程（只新增缺少的對戰）</span>
+          </label>
+          <button type="button" class="rebind-btn" style="background:#06C755; color:#fff;" onclick="assignPool()">✅ 將勾選學生分配／改到「組別編號」</button>
+          <button type="button" class="rebind-btn" style="margin-left:6px;" onclick="clearPool()">🧹 清除所選組別</button>
+        </div>
+        <div id="gTeamAutoBox" style="display:none;">
+          <span class="section-label">依工作表 TEAM 欄位分隊</span>
+          <div class="sub-info" id="gTeamAutoInfo" style="margin-bottom:6px;"></div>
+          <div class="btn-group-sm" style="margin-bottom:6px;">
+            <button type="button" class="rebind-btn" onclick="toggleAutoMode()" id="gAutoToggle">使用 TEAM 分隊</button>
+            <button type="button" class="rebind-btn" onclick="selectAllTeams(true)">全選隊伍</button>
+            <button type="button" class="rebind-btn" onclick="selectAllTeams(false)">清除隊伍</button>
+          </div>
+          <div id="gTeams"></div>
+        </div>
+        <span class="section-label">3. 組別編號</span>
+        <input type="text" id="gPool" placeholder="例：1">
+        <div class="header-bar" style="margin-top:12px;">
+          <span class="section-label" style="margin:0;">4. 依序點選學生（已選 <span id="gSelCount">0</span> 人）</span>
+          <div class="btn-group-sm">
+            <button type="button" class="rebind-btn" onclick="selectAllStudents(true)">全選</button>
+            <button type="button" class="rebind-btn" onclick="selectAllStudents(false)">清除</button>
+          </div>
+        </div>
+        <div class="sub-info" style="margin:4px 0 8px;">雙打／團體賽會依點選順序自動分隊。</div>
+        <label style="display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="gReuse" onchange="onReuseChange()" style="width:18px; height:18px; accent-color:#06C755;">
+          <span>顯示已配對的學生（可重複組隊）</span>
+        </label>
+        <div class="btn-group-sm" style="margin-bottom:6px;">
+          <button type="button" class="rebind-btn" style="background:#06C755; color:#fff;" onclick="addExtraGroup()">➕ 將已選學生加入為一組（自訂搭檔／隊伍）</button>
+        </div>
+        <div id="gExtraList"></div>
+        <div id="gStudents"></div>
+        <div id="gPreview"></div>
+        <button class="btn" id="gCreateBtn" onclick="createMatches()">產生對戰（循環賽）</button>
+      </div>
+
+      <button class="btn btn-dark" id="teacherCloseBtn" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
+    </div>
+  </div>
+
+  <!-- 共用：比賽統計與積分排行榜區塊 -->
+  <div id="statsBox" class="card" style="display:none;">
+    <div class="header-bar" style="margin-bottom:10px;">
+      <h3 style="margin:0;">🏆 比賽統計與積分榜</h3>
+      <button class="rebind-btn" onclick="loadStats(false)">🔄 更新數據</button>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+      <select id="stClass" class="sel" style="flex:1;" onchange="syncFromSubClass('stats')"></select>
+      <select id="stType" class="sel" style="flex:1;" onchange="loadStats(true)">
+        <option value="single">單打</option>
+        <option value="double">雙打</option>
+        <option value="team">團體賽</option>
+      </select>
+      <select id="stPool" class="sel" style="flex:1;" onchange="loadStats(false)">
+        <option value="ALL">全部組別</option>
+      </select>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-num" id="stTotal">0</div><div class="stat-lbl">總場次</div></div>
+      <div class="stat-box"><div class="stat-num" id="stDone" style="color:#06C755;">0</div><div class="stat-lbl">已完賽</div></div>
+      <div class="stat-box"><div class="stat-num" id="stPending" style="color:#ef6c00;">0</div><div class="stat-lbl">待比賽</div></div>
+      <div class="stat-box"><div class="stat-num" id="stProg" style="color:#1976d2;">0%</div><div class="stat-lbl">完賽率</div></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="stProgBar" style="width:0%;"></div></div>
+
+    <div style="overflow-x:auto;">
+      <table class="rank-table">
+        <thead>
+          <tr>
+            <th style="width:32px;">#</th>
+            <th class="name-col">選手 / 隊伍</th>
+            <th>戰績</th>
+            <th>勝率</th>
+            <th>得/失分</th>
+            <th>淨分</th>
+            <th>積分</th>
+          </tr>
+        </thead>
+        <tbody id="stRankBody"></tbody>
+      </table>
+    </div>
+    <div class="sub-info" style="margin-top:8px;">※ 僅採計已完賽 (GAME=yes) 場次；勝場 2 分，依積分 &gt; 淨勝分 &gt; 勝場排序。</div>
+    <button class="btn btn-dark" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
+  </div>
+
+  <!-- 資料編輯視窗 -->
+  <div id="rowModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 id="rowModalTitle" style="margin-bottom:10px;"></h3>
+      <div id="rowFields"></div>
+      <button class="btn" id="rowSaveBtn" onclick="saveRow()">儲存</button>
+      <button class="btn btn-cancel" onclick="closeRowModal()">取消</button>
+    </div>
+  </div>
+
+  <!-- 3. 勾選式對戰成績表單彈窗 -->
+  <div id="scoreModal" class="modal-overlay">
+    <div class="modal-box">
+      <h3 style="margin-bottom:4px;">✅ 勾選比賽結果</h3>
+      <div id="modalSubTitle" style="font-size:12px; color:#666; margin-bottom:10px;"></div>
+
+      <span class="section-label">1. 賽制</span>
+      <div class="check-group">
+        <label class="check-option"><input type="radio" name="gameFormat" value="bo3" checked onchange="updateSets()"><div class="check-card">三局兩勝</div></label>
+        <label class="check-option"><input type="radio" name="gameFormat" value="bo1" onchange="updateSets()"><div class="check-card">單局制</div></label>
+      </div>
+
+      <span class="section-label">2. 輸入各局比分（<span class="nA">左</span> 邊分數＝左邊選手，<span class="nB">右</span> 邊分數＝右邊選手）</span>
+      <div class="set-box" id="boxSet1">
+        <div class="set-header">
+          <span>第 1 局<span id="w1" class="win-hint"></span></span>
+          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(1, 11, 9)">11:9</button><button type="button" class="chip" onclick="applyQuickScore(1, 9, 11)">9:11</button><button type="button" class="chip" onclick="applyQuickScore(1, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(1, 7, 11)">7:11</button></div>
+        </div>
+        <div class="stepper-row" style="font-size:12px; font-weight:bold; margin-bottom:4px;">
+          <span class="nA" style="flex:1; text-align:center;"></span><span style="width:10px;"></span><span class="nB" style="flex:1; text-align:center;"></span>
+        </div>
+        <div class="stepper-row">
+          <div class="stepper"><button type="button" onclick="stepScore('s1_a', -1)">-</button><span id="s1_a">11</span><button type="button" onclick="stepScore('s1_a', 1)">+</button></div>
+          <strong>:</strong>
+          <div class="stepper"><button type="button" onclick="stepScore('s1_b', -1)">-</button><span id="s1_b">11</span><button type="button" onclick="stepScore('s1_b', 1)">+</button></div>
+        </div>
+      </div>
+
+      <div class="set-box" id="boxSet2">
+        <div class="set-header">
+          <span>第 2 局<span id="w2" class="win-hint"></span></span>
+          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(2, 11, 9)">11:9</button><button type="button" class="chip" onclick="applyQuickScore(2, 9, 11)">9:11</button><button type="button" class="chip" onclick="applyQuickScore(2, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(2, 7, 11)">7:11</button></div>
+        </div>
+        <div class="stepper-row" style="font-size:12px; font-weight:bold; margin-bottom:4px;">
+          <span class="nA" style="flex:1; text-align:center;"></span><span style="width:10px;"></span><span class="nB" style="flex:1; text-align:center;"></span>
+        </div>
+        <div class="stepper-row">
+          <div class="stepper"><button type="button" onclick="stepScore('s2_a', -1)">-</button><span id="s2_a">11</span><button type="button" onclick="stepScore('s2_a', 1)">+</button></div>
+          <strong>:</strong>
+          <div class="stepper"><button type="button" onclick="stepScore('s2_b', -1)">-</button><span id="s2_b">11</span><button type="button" onclick="stepScore('s2_b', 1)">+</button></div>
+        </div>
+      </div>
+
+      <div class="set-box" id="boxSet3" style="display:none;">
+        <div class="set-header">
+          <span>第 3 局 (決勝局)<span id="w3" class="win-hint"></span></span>
+          <div class="preset-chips"><button type="button" class="chip" onclick="applyQuickScore(3, 11, 9)">11:9</button><button type="button" class="chip" onclick="applyQuickScore(3, 9, 11)">9:11</button><button type="button" class="chip" onclick="applyQuickScore(3, 11, 7)">11:7</button><button type="button" class="chip" onclick="applyQuickScore(3, 7, 11)">7:11</button></div>
+        </div>
+        <div class="stepper-row" style="font-size:12px; font-weight:bold; margin-bottom:4px;">
+          <span class="nA" style="flex:1; text-align:center;"></span><span style="width:10px;"></span><span class="nB" style="flex:1; text-align:center;"></span>
+        </div>
+        <div class="stepper-row">
+          <div class="stepper"><button type="button" onclick="stepScore('s3_a', -1)">-</button><span id="s3_a">11</span><button type="button" onclick="stepScore('s3_a', 1)">+</button></div>
+          <strong>:</strong>
+          <div class="stepper"><button type="button" onclick="stepScore('s3_b', -1)">-</button><span id="s3_b">11</span><button type="button" onclick="stepScore('s3_b', 1)">+</button></div>
+        </div>
+      </div>
+
+      <div id="resultSummary" class="result-wait"></div>
+
+      <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; cursor:pointer;">
+        <input type="checkbox" id="confirmCheck" checked style="width:18px; height:18px; accent-color:#06C755;">
+        <span>我已確認雙方比分無誤（送出後將鎖定為 GAME=yes）</span>
+      </label>
+
+      <button class="btn" id="saveScoreBtn" onclick="submitScore()">確認送出成績</button>
+      <button class="btn btn-cancel" onclick="closeModal()">取消返回</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SCORE = 11;   // 輸入比分的預設值
+    const MY_LIFF_ID = "2012562883-jBwg6hLv";
+    const MY_BOT_BASIC_ID = "@241jqyyw";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbynyKrQxvqaF8MfxJWwXcH-QBySELUGfclfkdCfTX2q8TPbsRtfkv6vu5xbOuUWDj6U/exec";
+
+    let liffReady = false;
+    let liffInitError = "";
+    let currentLineUserId = "";
+    let currentStudent = null;
+    let currentMatches = [];
+    let matchFilter = "all";   // 我的賽程篩選：all / single / double / team
+    let selectedMatch = null;
+    let teacherClasses = [];
+    let initialTab = "";   // 從圖文選單連結帶入的分頁（?tab=stats）
+
+    function callApi(action, data) {
+      const token = liffReady ? liff.getAccessToken() : null;
+      if (!token) return Promise.reject(new Error("尚未取得 LINE 登入資訊"));
+      return fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: action, accessToken: token, data: data || {} }),
+        redirect: "follow"
+      })
+      .then(r => r.text())
+      .then(text => {
+        let j;
+        try { j = JSON.parse(text); }
+        catch (e) { throw new Error("後端回傳非 JSON：" + text.slice(0, 150)); }
+        if (!j.ok) throw new Error(j.error || ("後端回應：" + text.slice(0, 150)));
+        return j.data;
+      });
+    }
+
+    function showFatal(msg) {
+      document.getElementById("loadingBox").innerHTML =
+        '<div style="color:#d32f2f; font-size:14px; margin-bottom:12px;">' + msg + '</div>' +
+        '<button class="btn btn-dark" onclick="closeLiffWindow()">關閉視窗</button>';
+    }
+
+    function logStep(msg) {
+      const el = document.getElementById("loadingText");
+      if (el) el.innerHTML += "<br><span style='font-size:12px; color:#666;'>" + msg + "</span>";
+    }
+
+    window.onerror = function(message, source, lineno) {
+      logStep("<strong style='color:red;'>程式錯誤 (第" + lineno + "行): " + message + "</strong>");
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+      logStep("1. 網頁載入完成 (v13)，初始化 LIFF...");
+      if (typeof liff === 'undefined') {
+        showFatal("無法載入 LINE LIFF SDK，請檢查網路。");
+        return;
+      }
+      liff.init({ liffId: MY_LIFF_ID }).then(() => {
+        liffReady = true;
+        let q = new URLSearchParams(location.search);
+        if (!q.get("tab") && q.get("liff.state")) {
+          q = new URLSearchParams(decodeURIComponent(q.get("liff.state")).replace(/^\?/, ""));
+        }
+        initialTab = q.get("tab") || "";
+        if (!liff.isLoggedIn()) { liff.login(); return; }
+        logStep("2. LIFF 初始化成功，查詢賽程中...");
+        loadDashboard(true);
+      }).catch(err => {
+        liffInitError = err.message;
+        showFatal("LIFF 初始化失敗：" + err.message);
+      });
+    });
+
+    function closeLiffWindow() {
+      try {
+        if (liffReady && liff.isInClient()) {
+          liff.closeWindow();
+          return;
+        }
+      } catch (e) {
+        console.log("closeWindow error:", e);
+      }
+
+      if (MY_BOT_BASIC_ID && MY_BOT_BASIC_ID !== "@your_bot_id") {
+        const url = "https://line.me/R/ti/p/" + encodeURIComponent(MY_BOT_BASIC_ID);
+        try {
+          const w = window.open(url, "_top");
+          if (!w) window.location.href = url;
+        } catch (e) {
+          window.location.href = url;
+        }
+        return;
+      }
+
+      alert("無法自動關閉" + (liffInitError ? "（" + liffInitError + "）" : "（請用 LINE 內的 LIFF 連結開啟）") + "。\n請手動點選左上角「✕」回到 LINE。");
+    }
+
+    function showBindScreen(hintText) {
+      document.getElementById("loadingBox").style.display = "none";
+      document.getElementById("dashboardBox").style.display = "none";
+      document.getElementById("teacherBox").style.display = "none";
+      document.getElementById("statsBox").style.display = "none";
+      document.getElementById("bindBox").style.display = "block";
+      if (hintText) {
+        const errEl = document.getElementById("bindErr");
+        errEl.style.display = "block";
+        errEl.innerText = hintText;
+      }
+    }
+
+    function loadDashboard(showFullLoading = true) {
+      if (showFullLoading) {
+        document.getElementById("loadingBox").style.display = "block";
+        document.getElementById("teacherBox").style.display = "none";
+        document.getElementById("bindBox").style.display = "none";
+        document.getElementById("dashboardBox").style.display = "none";
+        document.getElementById("statsBox").style.display = "none";
+      }
+      callApi("getUserDashboard").then(res => {
+        document.getElementById("loadingBox").style.display = "none";
+        if (!res || !res.isBound) {
+          showBindScreen("");
+        } else {
+          if (res.role === "teacher") {
+            if (initialTab === "stats") { tSheet = "__stats__"; initialTab = ""; }
+            showTeacher(res.teacher);
+            return;
+          }
+          currentStudent = res.student;
+          currentMatches = res.matches || [];
+          renderDashboard(currentStudent, currentMatches);
+          if (initialTab === "stats") { initialTab = ""; switchStudentTab("stats"); }
+        }
+      }).catch(err => {
+        showBindScreen("後端讀取失敗：" + err.message);
+      });
+    }
+
+    function switchStudentTab(tab) {
+      const isStats = (tab === "stats");
+      document.getElementById("stuTabMatch").classList.toggle("active", !isStats);
+      document.getElementById("stuTabStats").classList.toggle("active", isStats);
+      document.getElementById("stuMatchCard").style.display = isStats ? "none" : "block";
+      document.getElementById("statsBox").style.display = isStats ? "block" : "none";
+      if (isStats) {
+        loadStats(true, currentStudent ? currentStudent.peclass : "");
+      }
+    }
+
+    function loadStats(resetPool = false, presetClass = "") {
+      const clsSel = document.getElementById("stClass");
+      const typeSel = document.getElementById("stType");
+      const poolSel = document.getElementById("stPool");
+
+      const reqClass = presetClass || clsSel.value || "";
+      const reqType = typeSel.value || "single";
+      const teacherOn = document.getElementById("teacherBox").style.display !== "none";
+      const keepPool = teacherOn ? (document.getElementById("tGlobalPool").value || "ALL") : "ALL";
+      const reqPool = resetPool ? keepPool : (poolSel.value || "ALL");
+
+      document.getElementById("stRankBody").innerHTML = '<tr><td colspan="7" style="padding:16px; color:#888;">統計計算中...</td></tr>';
+
+      callApi("getStats", { peclass: reqClass, matchType: reqType, pool: reqPool }).then(res => {
+        if (res.classes && res.classes.length &&
+            document.getElementById("teacherBox").style.display !== "none") {
+          populateGlobalClassSelect(res.classes);
+        }
+        if (res.classes && res.classes.length) {
+          clsSel.innerHTML = res.classes.map(c =>
+            '<option value="' + esc(c) + '"' + (c === res.currentClass ? ' selected' : '') + '>' + esc(c) + '</option>'
+          ).join("");
+        }
+
+        if (resetPool) {
+          const plist = (res.pools || []).map(String);
+          if (keepPool !== "ALL" && plist.indexOf(keepPool) < 0) plist.push(keepPool);
+          poolSel.innerHTML = '<option value="ALL">全部組別</option>' +
+            plist.map(p => '<option value="' + esc(p) + '">第 ' + esc(p) + ' 組</option>').join("");
+          poolSel.value = keepPool;
+        }
+
+        document.getElementById("stTotal").innerText = res.summary.total;
+        document.getElementById("stDone").innerText = res.summary.done;
+        document.getElementById("stPending").innerText = res.summary.pending;
+        document.getElementById("stProg").innerText = res.summary.progress + "%";
+        document.getElementById("stProgBar").style.width = res.summary.progress + "%";
+
+        const tbody = document.getElementById("stRankBody");
+        if (!res.ranking || res.ranking.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="padding:18px; color:#888;">目前尚無已完賽 (GAME=yes) 的統計資料</td></tr>';
+          return;
+        }
+
+        const myId = currentStudent ? String(currentStudent.studentId) : "";
+        const myName = currentStudent ? String(currentStudent.name) : "";
+        tbody.innerHTML = res.ranking.map((r, idx) => {
+          const isMe = (myId && String(r.id) === myId) || (myName && String(r.name).includes(myName));
+          const diffStr = r.ptDiff > 0 ? "+" + r.ptDiff : String(r.ptDiff);
+          return '<tr class="' + (isMe ? 'my-row' : '') + '">' +
+            '<td class="' + (idx === 0 ? 'rank-1' : '') + '">' + (idx + 1) + '</td>' +
+            '<td class="name-col">' + esc(r.name) + '<br><span style="font-size:11px; color:#888;">第' + esc(r.pool) + '組</span></td>' +
+            '<td>' + r.wins + '勝' + r.losses + '敗</td>' +
+            '<td>' + r.winRate + '%</td>' +
+            '<td style="font-size:12px;">' + r.ptsFor + '/' + r.ptsAgainst + '</td>' +
+            '<td>' + diffStr + '</td>' +
+            '<td style="font-weight:bold; color:#06C755;">' + r.points + '</td>' +
+          '</tr>';
+        }).join("");
+      }).catch(err => {
+        document.getElementById("stRankBody").innerHTML = '<tr><td colspan="7" style="color:#d32f2f; padding:14px;">統計載入失敗：' + esc(err.message) + '</td></tr>';
+      });
+    }
+
+    function doBind() {
+      const sid = document.getElementById("inputStudentId").value.trim();
+      if (!sid) { alert("請輸入學號！"); return; }
+      const btn = document.getElementById("bindBtn");
+      btn.disabled = true; btn.innerText = "綁定中...";
+
+      callApi("bindStudentAccount", { studentId: sid }).then(res => {
+        btn.disabled = false; btn.innerText = "確認綁定學號";
+        if (!res.success) {
+          alert(res.message);
+        } else {
+          document.getElementById("bindErr").style.display = "none";
+          loadDashboard(true);
+        }
+      }).catch(err => {
+        btn.disabled = false; btn.innerText = "確認綁定學號";
+        alert("綁定發生錯誤：" + err.message);
+      });
+    }
+
+    function showRebind() {
+      showBindScreen("");
+    }
+
+    function doUnbind() {
+      if (!confirm("確定要解除此 LINE 帳號的綁定嗎？")) return;
+      callApi("unbind").then(() => {
+        alert("已解除綁定。");
+        currentStudent = null; currentMatches = [];
+        showBindScreen("");
+      }).catch(err => alert("解除綁定失敗：" + err.message));
+    }
+
+    function toggleTeacherBind(ev) {
+      ev.preventDefault();
+      const b = document.getElementById("teacherBindBox");
+      b.style.display = (b.style.display === "none") ? "block" : "none";
+    }
+
+    function doBindTeacher() {
+      const name = document.getElementById("inputTeacherName").value.trim();
+      const code = document.getElementById("inputTeacherCode").value.trim();
+      if (!name || !code) { alert("請輸入老師姓名與教師驗證碼！"); return; }
+      const btn = document.getElementById("teacherBindBtn");
+      btn.disabled = true; btn.innerText = "綁定中...";
+      callApi("bindTeacher", { name: name, code: code }).then(res => {
+        alert(res.message);
+        document.getElementById("inputTeacherCode").value = "";
+        loadDashboard(true);
+      }).catch(err => alert("老師綁定失敗：" + err.message))
+        .finally(() => { btn.disabled = false; btn.innerText = "綁定為老師"; });
+    }
+
+    function populateGlobalClassSelect(classes) {
+      if (!classes || !classes.length) return;
+      teacherClasses = classes;
+      const gSel = document.getElementById("tGlobalClass");
+      const prevVal = gSel.value || "ALL";
+      gSel.innerHTML = '<option value="ALL">全部班級</option>' +
+        classes.map(c => '<option value="' + esc(c) + '"' + (c === prevVal ? ' selected' : '') + '>' + esc(c) + '</option>').join("");
+    }
+
+    function onGlobalClassChange() {
+      const cls = document.getElementById("tGlobalClass").value;
+      if (tSheet === "__group__") {
+        if (cls !== "ALL") {
+          document.getElementById("gClass").value = cls;
+          loadGroupStudents();
+        }
+      } else if (tSheet === "__stats__") {
+        const targetCls = (cls === "ALL" && teacherClasses.length) ? teacherClasses[0] : cls;
+        loadStats(true, targetCls);
+      } else {
+        renderTeacherList();
+      }
+    }
+
+    function onGlobalPoolChange() {
+      const pool = document.getElementById("tGlobalPool").value;
+      if (tSheet === "__group__") {
+        if (pool !== "ALL") document.getElementById("gPool").value = pool;
+      } else if (tSheet === "__stats__") {
+        loadStats(true);
+      } else {
+        renderTeacherList();
+      }
+    }
+
+    function syncFromSubClass(source) {
+      if (source === "group") {
+        const cls = document.getElementById("gClass").value;
+        if (cls) document.getElementById("tGlobalClass").value = cls;
+        loadGroupStudents();
+      } else if (source === "stats") {
+        const cls = document.getElementById("stClass").value;
+        if (cls && document.getElementById("teacherBox").style.display !== "none") {
+          document.getElementById("tGlobalClass").value = cls;
+        }
+        loadStats(true);
+      }
+    }
+
+    let gStudents = [], gSel = [], gMode = "single", gInited = false;
+    let gAssignSel = [];   // 未分配名單中勾選要分配組別的學生
+    let gAuto = false, gTeamSel = [], gExtra = [], gReuse = false;   // gExtra：自訂加入的組合（可含已配對者）   // gAuto：團體賽改用 TEAM 欄位分隊；gTeamSel：已勾選的隊號
+    let gDone = { single: {}, double: {}, team: {} };
+    function visibleStudents() { return gReuse ? gStudents : gStudents.filter(s => !gDone[gMode][s.id]); }
+
+    function initGroupPanel() {
+      setGroupMode(gMode);
+      const gp0 = document.getElementById("tGlobalPool").value;
+      if (gp0 !== "ALL") document.getElementById("gPool").value = gp0;
+      const globalCls = document.getElementById("tGlobalClass").value;
+      if (gInited) {
+        if (globalCls && globalCls !== "ALL" && document.getElementById("gClass").value !== globalCls) {
+          document.getElementById("gClass").value = globalCls;
+          loadGroupStudents();
+        }
+        return;
+      }
+      callApi("teacherRoster", { peclass: "" }).then(res => {
+        const clsList = res.classes || [];
+        populateGlobalClassSelect(clsList);
+        document.getElementById("gClass").innerHTML = clsList
+          .map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("");
+        if (globalCls && globalCls !== "ALL") {
+          document.getElementById("gClass").value = globalCls;
+        }
+        gInited = true;
+        loadGroupStudents();
+      }).catch(err => alert("讀取班級失敗：" + err.message));
+    }
+
+    function loadGroupStudents() {
+      const cls = document.getElementById("gClass").value;
+      if (!cls) return;
+      document.getElementById("gStudents").innerText = "讀取中...";
+      callApi("teacherRoster", { peclass: cls }).then(res => {
+        gStudents = res.students || [];
+        gDone = { single: {}, double: {}, team: {} };
+        gSel = []; gTeamSel = []; gExtra = [];
+        renderGroupStudents();
+      }).catch(err => { document.getElementById("gStudents").innerText = "讀取失敗：" + err.message; });
+    }
+
+    function teamMap() {
+      const m = {};
+      visibleStudents().forEach(s => { if (s.team > 0) (m[s.team] = m[s.team] || []).push(s); });
+      return m;
+    }
+    function teamNumbers() { return Object.keys(teamMap()).map(Number).sort((a, b) => a - b); }
+
+    // 該賽制下，哪些隊號可用：團體賽不限人數；雙打僅限剛好 2 人的隊
+    function eligibleTeam(n) {
+      const m = teamMap()[n] || [];
+      return gMode === "double" ? m.length === 2 : m.length >= 1;
+    }
+    function unassignedStudents() { return visibleStudents().filter(s => !(s.team > 0)); }
+
+    function refreshTeamAuto() {
+      const box = document.getElementById("gTeamAutoBox");
+      if (gMode !== "team" && gMode !== "double") { box.style.display = "none"; return; }
+      const nums = teamNumbers();
+      const noTeam = unassignedStudents();
+      if (!gStudents.length) { gAuto = false; box.style.display = "none"; return; }
+      if (!nums.length) gAuto = false;
+      box.style.display = "block";   // 團體賽／雙打一律顯示功能區與按鈕
+      const unit = gMode === "double" ? "組雙打" : "隊";
+      const okNums = nums.filter(eligibleTeam);
+      const oldBackend = gStudents.every(s => s.team === undefined);
+      let info = oldBackend
+        ? "讀不到 TEAM 欄位：請確認已貼上最新版 Code.gs 並重新部署（新增版本）。"
+        : nums.length
+        ? "已依工作表 TEAM 欄位偵測到 " + okNums.length + " " + unit + "（以隊員姓名顯示，隊號僅供後台使用）。啟用後可勾選直接配對；不啟用則維持手動點選學生分隊。"
+        : "工作表 TEAM 欄位尚無此班級的分隊資料，請手動點選學生分隊。";
+      if (gMode === "double" && nums.length > okNums.length) {
+        info += "（TEAM 人數不是 2 人者不能用於雙打，已灰色標示。）";
+      }
+      let html = '<div class="sub-info" style="margin-bottom:6px;">' + esc(info) + '</div>';
+      if (noTeam.length) {
+        html += '<div class="sub-info" style="margin-bottom:6px; color:#ef6c00; font-weight:bold;">⚠️ 未在 TEAM 分隊的名單（' + noTeam.length + ' 人）：' +
+                esc(noTeam.map(s => s.name).join("、")) + '</div>';
+      }
+      document.getElementById("gTeamAutoInfo").innerHTML = html;
+      document.getElementById("gAutoToggle").style.display = "";
+      document.getElementById("gAutoToggle").innerText = gAuto ? "改回手動分隊" : "使用 TEAM 分隊";
+      const m = teamMap(), tbox = document.getElementById("gTeams");
+      tbox.innerHTML = "";
+      tbox.style.display = gAuto ? "block" : "none";
+      if (!gAuto) return;
+      const grid = document.createElement("div");
+      grid.className = "stu-grid";
+      nums.forEach(n => {
+        const ok = eligibleTeam(n);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "stu" + (gTeamSel.indexOf(n) >= 0 ? " on" : "");
+        b.innerText = m[n].map(s => s.name).join("、");
+        b.title = "共 " + m[n].length + " 人";
+        if (!ok) { b.disabled = true; b.style.opacity = "0.4"; b.title = "TEAM 人數不是 2 人，無法用於雙打"; }
+        b.onclick = () => { const i = gTeamSel.indexOf(n); if (i >= 0) gTeamSel.splice(i, 1); else gTeamSel.push(n); renderGroupStudents(); };
+        grid.appendChild(b);
+      });
+      tbox.appendChild(grid);
+    }
+    function toggleAutoMode() {
+      if (!gAuto && !teamNumbers().length) { alert("此班級在「學生分組表」的 TEAM 欄位沒有分隊資料，請改用手動點選分隊。"); return; }
+      gAuto = !gAuto; gSel = []; gTeamSel = [];
+      renderGroupStudents();
+    }
+    function selectAllTeams(all) {
+      gTeamSel = all ? teamNumbers().filter(eligibleTeam) : [];
+      renderGroupStudents();
+    }
+
+    function setGroupMode(m) {
+      gMode = m;
+      document.querySelectorAll("#modeTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.m === m));
+      document.getElementById("gTeamSizeBox").style.display = (m === "team") ? "block" : "none";
+      gSel = []; gTeamSel = []; gExtra = []; gAssignSel = []; gAuto = false;
+      if (gStudents.length) renderGroupStudents(); else renderGroupPreview();
+    }
+
+    function toggleStudent(id) {
+      const i = gSel.indexOf(id);
+      if (i >= 0) gSel.splice(i, 1); else gSel.push(id);
+      renderGroupStudents();
+    }
+
+    function selectAllStudents(all) {
+      gSel = all ? visibleStudents().map(s => s.id) : [];
+      renderGroupStudents();
+    }
+
+    function poolOf(s) { return gMode === "single" ? (s.singlePool || 0) : (s.pool || 0); }
+    function currentPoolNum() { return Number(document.getElementById("gPool").value.trim()) || 0; }
+
+    function refreshPoolBox() {
+      const box = document.getElementById("gPoolBox");
+      if (!gStudents.length) { box.style.display = "none"; return; }
+      box.style.display = "block";
+      document.getElementById("gPoolColName").innerText = gMode === "single" ? "single_pool 欄" : "pool 欄";
+      const cnt = {};
+      gStudents.forEach(s => { const p = poolOf(s); if (p > 0) cnt[p] = (cnt[p] || 0) + 1; });
+      const keys = Object.keys(cnt).map(Number).sort((a, b) => a - b);
+      document.getElementById("gPoolSummary").innerText = keys.length
+        ? "已分配：" + keys.map(k => "第" + k + "組 " + cnt[k] + " 人").join("、")
+        : "目前尚無學生分配組別。";
+      const un = gStudents.filter(s => !(poolOf(s) > 0));
+      const asg = gStudents.filter(s => poolOf(s) > 0).sort((x, y) => poolOf(x) - poolOf(y));
+      gAssignSel = gAssignSel.filter(id => gStudents.some(s => s.id === id));
+      document.getElementById("gUnCount").innerText = un.length;
+      const draw = (elId, list, showPool, emptyMsg) => {
+        const el = document.getElementById(elId);
+        el.innerHTML = "";
+        if (!list.length) { el.innerHTML = '<div class="sub-info">' + emptyMsg + '</div>'; return; }
+        const grid = document.createElement("div");
+        grid.className = "stu-grid";
+        list.forEach(s => {
+          const on = gAssignSel.indexOf(s.id) >= 0;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "stu" + (on ? " on" : "");
+          b.innerText = s.name + (showPool ? "（第" + poolOf(s) + "組）" : "");
+          b.onclick = () => { const i = gAssignSel.indexOf(s.id); if (i >= 0) gAssignSel.splice(i, 1); else gAssignSel.push(s.id); refreshPoolBox(); };
+          grid.appendChild(b);
+        });
+        el.appendChild(grid);
+      };
+      draw("gUnassigned", un, false, "所有學生皆已分配組別。");
+      draw("gAssigned", asg, true, "目前尚無已分配的學生。");
+      document.getElementById("gAssignSelCount").innerText = gAssignSel.length;
+    }
+
+    function clearPool() {
+      if (!gAssignSel.length) { alert("請先勾選要清除組別的學生。"); return; }
+      const cls = document.getElementById("gClass").value;
+      const col = gMode === "single" ? "single_pool" : "pool";
+      if (!confirm("清除 " + gAssignSel.length + " 位學生的 " + col + "？\n（已建立的賽程不會被刪除）")) return;
+      callApi("teacherAssignPool", { mode: gMode, peclass: cls, ids: gAssignSel, clear: true }).then(res => {
+        alert(res.message);
+        gAssignSel = [];
+        loadGroupStudents();
+      }).catch(err => alert("清除失敗：" + err.message));
+    }
+
+    // 載入工作表中「組別編號」該組的成員，之後可直接按「產生對戰」（已存在的對戰會自動略過，只補新增的）
+    function loadPoolMembers() {
+      const P = currentPoolNum();
+      if (!P) { alert("請先在「組別編號」輸入組別數字。"); return; }
+      const members = gStudents.filter(s => poolOf(s) === P);
+      if (!members.length) { alert("學生分組表中沒有分配到第 " + P + " 組的學生。"); return; }
+      gReuse = true; document.getElementById("gReuse").checked = true;
+      gExtra = [];
+      if (gMode === "single") {
+        gAuto = false; gTeamSel = [];
+        gSel = members.map(s => s.id);
+      } else {
+        const m = teamMap();
+        gTeamSel = teamNumbers().filter(n => eligibleTeam(n) && m[n].every(s => poolOf(s) === P));
+        gSel = [];
+        if (!gTeamSel.length) { alert("第 " + P + " 組沒有可配對的 TEAM（雙打需 TEAM 剛好 2 人且皆分配到此組）。"); gAuto = false; }
+        else gAuto = true;
+      }
+      renderGroupStudents();
+    }
+
+    function assignPool() {
+      const P = currentPoolNum();
+      if (!P) { alert("請先在「組別編號」輸入組別數字。"); return; }
+      if (!gAssignSel.length) { alert("請先勾選要分配的學生。"); return; }
+      const cls = document.getElementById("gClass").value;
+      const insert = document.getElementById("gAssignInsert").checked;
+      if (!confirm("將 " + gAssignSel.length + " 位學生的組別設為第 " + P + " 組" + (insert ? "，並插入該組賽程" : "") + "？")) return;
+      callApi("teacherAssignPool", { mode: gMode, peclass: cls, pool: String(P), ids: gAssignSel, insert: insert }).then(res => {
+        alert(res.message);
+        gAssignSel = [];
+        loadGroupStudents();
+      }).catch(err => alert("分配失敗：" + err.message));
+    }
+
+    function renderGroupStudents() {
+      const box = document.getElementById("gStudents");
+      box.innerHTML = "";
+      if (!visibleStudents().length) { box.innerText = gStudents.length ? "所有學生都已完成配對。" : "此班級沒有學生資料。"; }
+      const grid = document.createElement("div");
+      grid.className = "stu-grid";
+      visibleStudents().forEach(s => {
+        const order = gSel.indexOf(s.id) + 1;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "stu" + (order ? " on" : "");
+        const unassigned = (gMode === "team" || gMode === "double") && !(s.team > 0);
+        b.innerText = (order ? order + ". " : "") + (unassigned ? "⚠️ " : "") + s.name;
+        if (unassigned) { b.style.borderColor = "#ef6c00"; b.style.color = "#ef6c00"; b.title = "未在 TEAM 分隊"; }
+        b.onclick = () => toggleStudent(s.id);
+        grid.appendChild(b);
+      });
+      box.appendChild(grid);
+      document.getElementById("gSelCount").innerText = gSel.length;
+      renderExtraList();
+      refreshPoolBox();
+      refreshTeamAuto();
+      renderGroupPreview();
+    }
+
+    function groupSize() { return gMode === "single" ? 1 : gMode === "double" ? 2 : Number(document.getElementById("gTeamSize").value); }
+    function nm_(id) { return (gStudents.find(s => s.id === id) || {}).name || id; }
+    function countMatches(groups) {
+      let c = 0;
+      for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+        if (!groups[i].some(id => groups[j].indexOf(id) >= 0)) c++;
+      }
+      return c;
+    }
+    function onReuseChange() {
+      gReuse = document.getElementById("gReuse").checked;
+      gSel = [];
+      renderGroupStudents();
+    }
+    function addExtraGroup() {
+      const size = groupSize();
+      if (gMode === "single") { alert("單打不需要自訂組合，直接點選選手即可。"); return; }
+      if (gSel.length !== size) { alert("此賽制每組需 " + size + " 人，目前已選 " + gSel.length + " 人。"); return; }
+      const key = g => g.slice().sort().join("|");
+      if (gExtra.some(g => key(g) === key(gSel))) { alert("這個組合已經加入。"); return; }
+      gExtra.push(gSel.slice());
+      gSel = [];
+      renderGroupStudents();
+    }
+    function removeExtraGroup(i) { gExtra.splice(i, 1); renderGroupStudents(); }
+    function renderExtraList() {
+      const el = document.getElementById("gExtraList");
+      if (!gExtra.length) { el.innerHTML = ""; return; }
+      el.innerHTML = '<div class="sub-info" style="margin-bottom:4px;">自訂組合（' + gExtra.length + ' 組）：</div>' +
+        gExtra.map((g, i) => '<div class="sub-info" style="display:flex; justify-content:space-between; gap:8px; margin-bottom:3px;"><span>' +
+          esc(g.map(nm_).join(" & ")) + '</span><button type="button" class="rebind-btn" onclick="removeExtraGroup(' + i + ')">✖ 移除</button></div>').join("");
+    }
+
+    function buildGroups() {
+      const size = groupSize();
+      const groups = [], teamNos = [];
+      if ((gMode === "team" || gMode === "double") && gAuto) {
+        const m = teamMap();
+        gTeamSel.slice().sort((a, b) => a - b).forEach(n => { groups.push(m[n].map(s => s.id)); teamNos.push(n); });
+      }
+      gExtra.forEach(g => { groups.push(g.slice()); teamNos.push(0); });   // 自訂組合：隊號由後台自動編
+      if (!gAuto) {   // 手動模式：已選學生依序切組
+        if (size > 1 && gSel.length % size !== 0) {
+          return { error: "已選 " + gSel.length + " 人，無法平均分成每組 " + size + " 人（人數需為 " + size + " 的倍數）。" };
+        }
+        for (let i = 0; i < gSel.length; i += size) { groups.push(gSel.slice(i, i + size)); teamNos.push(0); }
+      }
+      if (groups.length < 2) return { error: "至少需要 2 " + (size === 1 ? "位選手" : "組／隊") + " 才能配對。" };
+      return { groups: groups, teamNos: teamNos, reuse: gReuse || gExtra.length > 0 };
+    }
+
+    function renderGroupPreview() {
+      const el = document.getElementById("gPreview");
+      if (!gSel.length && !gExtra.length && !(gAuto && gTeamSel.length)) { el.innerHTML = ""; return; }
+      const r = buildGroups();
+      if (r.error) { el.innerHTML = '<div class="err-msg" style="display:block;">' + esc(r.error) + '</div>'; return; }
+      const nm = id => (gStudents.find(s => s.id === id) || {}).name || id;
+      const n = r.groups.length, cnt = countMatches(r.groups);
+      let html = "";
+      if (gMode !== "single") {
+        html += r.groups.map((g, i) => '<div class="sub-info">' + '隊伍 ' + (i + 1) + '：' + esc(g.map(nm).join(" & ")) + '</div>').join("");
+      }
+      html += '<div style="font-size:13px; font-weight:bold; margin-top:6px;">共 ' + n + (gMode === "single" ? " 位選手" : " 隊") +
+              '，將產生 ' + cnt + ' 場對戰（循環賽）' + (cnt < n * (n - 1) / 2 ? '，另有 ' + (n * (n - 1) / 2 - cnt) + ' 場因選手重疊而略過' : '') + '</div>';
+      el.innerHTML = '<div class="set-box" style="margin-top:10px;">' + html + '</div>';
+    }
+
+    function createMatches() {
+      const cls = document.getElementById("gClass").value;
+      const pool = document.getElementById("gPool").value.trim();
+      if (!cls) { alert("請選擇班級！"); return; }
+      if (!pool) { alert("請輸入組別編號！"); return; }
+      const r = buildGroups();
+      if (r.error) { alert(r.error); return; }
+      const label = { single: "單打", double: "雙打", team: "團體賽" }[gMode];
+      const n = r.groups.length;
+      if (!confirm("確定建立【" + cls + "】第 " + pool + " 組的" + label + "對戰嗎？\n共 " + n + " 組，將產生 " + countMatches(r.groups) + " 場（已存在的對戰會自動略過）。")) return;
+
+      const btn = document.getElementById("gCreateBtn");
+      btn.disabled = true; btn.innerText = "建立中...";
+      callApi("teacherCreateMatches", { mode: gMode, peclass: cls, pool: pool, groups: r.groups, teamNos: r.teamNos || [], allowReuse: !!r.reuse }).then(res => {
+        alert(res.message);
+        r.groups.forEach(g => g.forEach(id => { gDone[gMode][id] = true; }));
+        // 後端會把組別補寫進「學生分組表」空白格，這裡同步更新畫面上的分配狀況
+        const pnum = Number(pool);
+        if (pnum > 0) r.groups.forEach(g => g.forEach(id => {
+          const st = gStudents.find(s => s.id === id);
+          if (st) { if (gMode === "single") { if (!st.singlePool) st.singlePool = pnum; } else if (!st.pool) st.pool = pnum; }
+        }));
+        gSel = []; gTeamSel = []; gExtra = [];
+        renderGroupStudents();
+      }).catch(err => alert("建立失敗：" + err.message))
+        .finally(() => { btn.disabled = false; btn.innerText = "產生對戰（循環賽）"; });
+    }
+
+    let tSheet = "單打紀錄", tHeaders = [], tRows = [], tEditRow = null;
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    function showTeacher(t) {
+      ["loadingBox", "bindBox", "dashboardBox", "statsBox"].forEach(id => document.getElementById(id).style.display = "none");
+      document.getElementById("teacherBox").style.display = "block";
+      document.getElementById("teacherTitle").innerText = "👨‍🏫 " + t.name + " 老師";
+      loadTeacherData();
+    }
+
+    function setTeacherSheet(name) {
+      tSheet = name;
+      document.getElementById("tSearch").value = "";
+      loadTeacherData();
+    }
+
+    function loadTeacherData() {
+      document.querySelectorAll("#mainTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.s === tSheet));
+      const isGroup = (tSheet === "__group__");
+      const isStats = (tSheet === "__stats__");
+
+      document.getElementById("tListBox").style.display = (!isGroup && !isStats) ? "block" : "none";
+      document.getElementById("groupBox").style.display = isGroup ? "block" : "none";
+      document.getElementById("statsBox").style.display = isStats ? "block" : "none";
+      document.getElementById("teacherCloseBtn").style.display = isStats ? "none" : "block";
+
+      if (isGroup) { initGroupPanel(); return; }
+      if (isStats) {
+        const gCls = document.getElementById("tGlobalClass").value;
+        loadStats(true, gCls !== "ALL" ? gCls : "");
+        return;
+      }
+
+      document.getElementById("tList").innerHTML = '<div class="sub-info" style="padding:16px; text-align:center;">讀取中...</div>';
+      callApi("teacherList", { sheet: tSheet }).then(res => {
+        tHeaders = res.headers || [];
+        tRows = res.rows || [];
+        if (res.classes) populateGlobalClassSelect(res.classes);
+        renderTeacherList();
+      }).catch(err => {
+        document.getElementById("tList").innerText = "讀取失敗：" + err.message;
+      });
+    }
+
+    function renderTeacherList() {
+      const selectedCls = document.getElementById("tGlobalClass").value;
+      const selectedPool = document.getElementById("tGlobalPool").value;
+      const poolApplies = (tSheet !== "學生分組表");
+      const kw = document.getElementById("tSearch").value.trim().toLowerCase();
+      const list = document.getElementById("tList");
+      list.innerHTML = "";
+
+      const rows = tRows.filter(r => {
+        const rowCls = String(r.cells[1] || "").trim();
+        const rowPool = String(r.cells[2] || "").trim();
+        const matchCls = (selectedCls === "ALL") || (rowCls === selectedCls);
+        const matchPool = !poolApplies || (selectedPool === "ALL") || (rowPool === selectedPool);
+        const matchKw = !kw || r.cells.join(" ").toLowerCase().includes(kw);
+        return matchCls && matchPool && matchKw;
+      });
+
+      const clsTag = (selectedCls === "ALL" ? "全部班級" : selectedCls) +
+                     ((poolApplies && selectedPool !== "ALL") ? " 第 " + selectedPool + " 組" : "");
+      document.getElementById("tCount").innerText = `【${clsTag}】共 ${rows.length} 筆` + (rows.length > 50 ? "（僅顯示前 50 筆）" : "");
+      
+      if (rows.length === 0) {
+        list.innerHTML = '<div class="sub-info" style="text-align:center; padding:18px;">此班級目前無資料，可點擊右上角「➕ 新增」。</div>';
+        return;
+      }
+
+      rows.slice(0, 50).forEach(r => {
+        const txt = r.cells.filter(c => String(c).trim() !== "").slice(0, 10).join(" ｜ ");
+        const div = document.createElement("div");
+        div.className = "match-item";
+        div.innerHTML =
+          '<div class="sub-info" style="word-break:break-all;">第 ' + r.rowIndex + ' 列：' + esc(txt) + '</div>' +
+          '<div style="display:flex; gap:8px; margin-top:8px;">' +
+          '<button class="rebind-btn" onclick="openRowEditor(' + r.rowIndex + ')">✏️ 修改</button>' +
+          '<button class="rebind-btn" style="color:#d32f2f;" onclick="deleteRow(' + r.rowIndex + ')">🗑️ 刪除</button></div>';
+        list.appendChild(div);
+      });
+    }
+
+    function openRowEditor(rowIndex) {
+      tEditRow = rowIndex || null;
+      const row = rowIndex ? tRows.find(r => r.rowIndex === rowIndex) : null;
+      const selectedCls = document.getElementById("tGlobalClass").value;
+      document.getElementById("rowModalTitle").innerText = rowIndex ? "✏️ 修改 " + tSheet + " 第 " + rowIndex + " 列" : "➕ 新增資料（" + tSheet + "）";
+      const box = document.getElementById("rowFields");
+      box.innerHTML = "";
+      tHeaders.forEach((h, i) => {
+        let defaultVal = row ? row.cells[i] : "";
+        if (!row && i === 1 && selectedCls !== "ALL") {
+          defaultVal = selectedCls;
+        }
+        if (!row && i === 2 && tSheet !== "學生分組表") {
+          const sp = document.getElementById("tGlobalPool").value;
+          if (sp !== "ALL") defaultVal = sp;
+        }
+        const wrap = document.createElement("div");
+        wrap.style.marginBottom = "8px";
+        wrap.innerHTML = '<span class="section-label" style="margin:0 0 3px;">' + esc(h || ("欄位" + (i + 1))) + '</span>' +
+          '<input type="text" data-i="' + i + '" value="' + esc(defaultVal) + '">';
+        box.appendChild(wrap);
+      });
+      document.getElementById("rowModal").style.display = "flex";
+    }
+
+    function closeRowModal() {
+      document.getElementById("rowModal").style.display = "none";
+      tEditRow = null;
+    }
+
+    function saveRow() {
+      const cells = Array.from(document.querySelectorAll("#rowFields input")).map(i => i.value);
+      const btn = document.getElementById("rowSaveBtn");
+      btn.disabled = true; btn.innerText = "儲存中...";
+      callApi("teacherSave", { sheet: tSheet, rowIndex: tEditRow, cells: cells }).then(res => {
+        alert(res.message);
+        closeRowModal();
+        loadTeacherData();
+      }).catch(err => alert("儲存失敗：" + err.message))
+        .finally(() => { btn.disabled = false; btn.innerText = "儲存"; });
+    }
+
+    function deleteRow(rowIndex) {
+      if (!confirm("確定要刪除「" + tSheet + "」第 " + rowIndex + " 列嗎？\n此動作無法復原。")) return;
+      callApi("teacherDelete", { sheet: tSheet, rowIndex: rowIndex }).then(res => {
+        alert(res.message);
+        loadTeacherData();
+      }).catch(err => alert("刪除失敗：" + err.message));
+    }
+
+    function renderDashboard(student, matches) {
+      document.getElementById("bindBox").style.display = "none";
+      document.getElementById("statsBox").style.display = "none";
+      document.getElementById("dashboardBox").style.display = "block";
+      document.getElementById("stuMatchCard").style.display = "block";
+      document.getElementById("stuTabMatch").classList.add("active");
+      document.getElementById("stuTabStats").classList.remove("active");
+
+      document.getElementById("studentTitle").innerText = `${student.name} (${student.studentId})`;
+      document.getElementById("studentSub").innerText = `體育班級：${student.peclass}`;
+
+      const listEl = document.getElementById("matchList");
+      listEl.innerHTML = "";
+
+      // 篩選按鈕：顯示各類賽程數量
+      const all = matches || [];
+      const labels = { all: "所有賽程", single: "單打", double: "雙打", team: "團體賽" };
+      document.querySelectorAll("#matchFilterBar .tab-btn").forEach(b => {
+        const f = b.dataset.f;
+        const cnt = f === "all" ? all.length : all.filter(m => m.matchType === f).length;
+        b.innerText = labels[f] + "（" + cnt + "）";
+        b.classList.toggle("active", f === matchFilter);
+      });
+      const shown = matchFilter === "all" ? all : all.filter(m => m.matchType === matchFilter);
+
+      if (shown.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center; color:#888; padding:20px;">' +
+          (all.length === 0 ? "目前尚未安排任何賽程。" : "此類別目前沒有賽程。") + '</div>';
+        return;
+      }
+
+      shown.forEach(m => {
+        const isDone = m.gameStatus === 'yes';
+        const div = document.createElement("div");
+        div.className = `match-item ${isDone ? 'done' : 'pending'}`;
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="sub-info">【${m.typeLabel}】${m.peclass} - 第 ${m.pool} 組 (#${m.matchNo})</span>
+            <span class="badge ${isDone ? 'badge-yes' : 'badge-no'}">
+              ${isDone ? '✅ 已有資料 (GAME=yes)' : '📝 需輸入成績 (GAME=no)'}
+            </span>
+          </div>
+          <div class="vs-title">${m.sideA.name}  VS  ${m.sideB.name}</div>
+          <div class="sub-info">
+            ${isDone
+              ? `總分：<strong>${m.scoreA} : ${m.scoreB}</strong> ｜ 勝方：<strong>${m.winName}</strong>`
+              : `<span style="color:#ef6c00;">👉 點擊此卡片勾選對戰結果</span>`}
+          </div>
+        `;
+        if (!isDone) div.onclick = () => openScoreModal(m);
+        listEl.appendChild(div);
+      });
+    }
+
+    function setMatchFilter(f) {
+      matchFilter = f;
+      renderDashboard(currentStudent, currentMatches);
+    }
+
+    function openScoreModal(match) {
+      selectedMatch = match;
+      document.getElementById("modalSubTitle").innerText = `【${match.typeLabel}】${match.peclass} 第 ${match.pool} 組`;
+      document.querySelectorAll(".nA").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "🔵左：" + match.sideA.name : el.innerText; });
+      document.querySelectorAll(".nB").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "🔴右：" + match.sideB.name : el.innerText; });
+
+      document.querySelector('input[name="gameFormat"][value="bo3"]').checked = true;
+      ["s1_a", "s1_b", "s2_a", "s2_b", "s3_a", "s3_b"].forEach(id => setVal(id, DEFAULT_SCORE));
+      document.getElementById("confirmCheck").checked = true;
+      updateSets();
+      document.getElementById("scoreModal").style.display = "flex";
+    }
+
+    function readFormat() {
+      return document.querySelector('input[name="gameFormat"]:checked').value;
+    }
+
+    function setWinner(i) {
+      const a = getVal("s" + i + "_a"), b = getVal("s" + i + "_b");
+      return a > b ? "A" : (b > a ? "B" : "");
+    }
+
+    function calcSets() {
+      const bo1 = readFormat() === "bo1";
+      const need = bo1 ? 1 : 2;
+      const played = [];
+      let wa = 0, wb = 0, invalid = false;
+      for (let i = 1; i <= (bo1 ? 1 : 3); i++) {
+        if (i === 3 && !(wa === 1 && wb === 1)) break;
+        const a = getVal("s" + i + "_a"), b = getVal("s" + i + "_b");
+        played.push({ a: a, b: b });
+        if (a === b) { invalid = true; break; }
+        if (a > b) wa++; else wb++;
+        if (wa === need || wb === need) break;
+      }
+      const done = !invalid && (wa === need || wb === need);
+      return { played: played, wa: wa, wb: wb, done: done, winner: done ? (wa > wb ? "A" : "B") : null };
+    }
+
+    function updateSets() {
+      const bo1 = readFormat() === "bo1";
+      document.getElementById("boxSet2").style.display = bo1 ? "none" : "block";
+      const showSet3 = !bo1 && setWinner(1) && setWinner(2) && setWinner(1) !== setWinner(2);
+      document.getElementById("boxSet3").style.display = showSet3 ? "block" : "none";
+      for (let i = 1; i <= 3; i++) {
+        const w = setWinner(i);
+        document.getElementById("w" + i).innerText = w === "A" ? "（左勝）" : (w === "B" ? "（右勝）" : "");
+      }
+      const el = document.getElementById("resultSummary");
+      const r = calcSets();
+      if (r.done && selectedMatch) {
+        const side = r.winner === "A" ? selectedMatch.sideA : selectedMatch.sideB;
+        el.className = "result-ok";
+        el.innerText = "🏆 勝方：" + (r.winner === "A" ? "🔵左：" : "🔴右：") + side.name + "（局數 " + r.wa + " : " + r.wb + "）";
+      } else {
+        el.className = "result-wait";
+        el.innerText = "請輸入各局比分（不可平手），系統會依比分自動判定勝方。";
+      }
+    }
+
+    function applyQuickScore(setNum, a, b) {
+      setVal("s" + setNum + "_a", a);
+      setVal("s" + setNum + "_b", b);
+      updateSets();
+    }
+
+    function stepScore(elId, delta) {
+      const el = document.getElementById(elId);
+      el.innerText = Math.max(0, Number(el.innerText) + delta);
+      updateSets();
+    }
+
+    function setVal(id, val) { document.getElementById(id).innerText = val; }
+    function getVal(id) { return Number(document.getElementById(id).innerText); }
+
+    function closeModal() {
+      document.getElementById("scoreModal").style.display = "none";
+      selectedMatch = null;
+    }
+
+    function submitScore() {
+      if (!selectedMatch) return;
+      if (!document.getElementById("confirmCheck").checked) {
+        alert("請先勾選「我已確認雙方比分無誤」！");
+        return;
+      }
+
+      const matchCopy = Object.assign({}, selectedMatch);
+      const sets = calcSets();
+      if (!sets.done) { alert("尚未分出勝負，請確認各局比分（不可平手）。"); return; }
+      const scores = sets.played;
+
+      const totalA = scores.reduce((sum, s) => sum + s.a, 0);
+      const totalB = scores.reduce((sum, s) => sum + s.b, 0);
+
+      const btn = document.getElementById("saveScoreBtn");
+      btn.disabled = true; btn.innerText = "寫入中...";
+
+      const payload = {
+        matchType: matchCopy.matchType,
+        rowIndex: matchCopy.rowIndex,
+        sideA: matchCopy.sideA,
+        sideB: matchCopy.sideB,
+        scores: scores
+      };
+
+      callApi("updateMatchResult", { payload: payload }).then(function(res) {
+        btn.disabled = false; btn.innerText = "確認送出成績";
+        closeModal();
+
+        const target = currentMatches.find(m => m.matchType === matchCopy.matchType && m.rowIndex === matchCopy.rowIndex);
+        if (target) {
+          target.gameStatus = 'yes';
+          target.scoreA = totalA;
+          target.scoreB = totalB;
+          target.winName = res.winner;
+          renderDashboard(currentStudent, currentMatches);
+        }
+
+        const msgText = `✅ 賽程成績登錄完成！\n項目：${matchCopy.typeLabel} (第 ${matchCopy.pool} 組)\n對戰：${matchCopy.sideA.name} vs ${matchCopy.sideB.name}\n總分：${res.scoreText}\n勝方：${res.winner}`;
+
+        const finish = function() {
+          alert(`登記成功！勝方：${res.winner}`);
+          loadDashboard(false);
+        };
+
+        let canSend = false;
+        try { canSend = liffReady && liff.isInClient(); } catch (e) {}
+
+        if (canSend) {
+          liff.sendMessages([{ type: 'text', text: msgText }])
+            .then(finish)
+            .catch(function(e) {
+              console.log("sendMessages error:", e);
+              finish();
+            });
+        } else {
+          finish();
+        }
+      }).catch(function(err) {
+        btn.disabled = false; btn.innerText = "確認送出成績";
+        alert("寫入錯誤：" + err.message);
+      });
+    }
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>個人賽程與成績登錄</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 14px; background-color: #f4f6f8; color: #333; margin: 0; }
+    .card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    h2, h3 { margin-top: 0; color: #1a1a1a; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn-group-sm { display: flex; gap: 6px; }
+    .rebind-btn { background: #eee; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: #555; cursor: pointer; font-weight: bold; }
+    .close-top-btn { background: #333; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: #fff; cursor: pointer; font-weight: bold; }
+    input[type="text"], input[type="password"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+    .btn { width: 100%; padding: 12px; background: #06C755; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+    .btn:disabled { background: #bbb; }
+    .btn-dark { background: #374151; margin-top: 8px; }
+
+    .match-item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fff; transition: all 0.25s ease; }
+    .match-item.pending { border-left: 5px solid #ff9800; cursor: pointer; }
+    .match-item.done { border-left: 5px solid #06C755; background: #fafafa; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .badge-yes { background: #e8f5e9; color: #2e7d32; }
+    .badge-no { background: #fff3e0; color: #ef6c00; }
+    .vs-title { font-size: 16px; font-weight: bold; margin: 8px 0; color: #111; }
+    .sub-info { font-size: 13px; color: #666; }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.55); z-index: 99; align-items: center; justify-content: center; }
+    .modal-box { background: white; width: 92%; max-width: 420px; border-radius: 14px; padding: 18px; box-sizing: border-box; max-height: 90vh; overflow-y: auto; }
+    .section-label { font-size: 13px; font-weight: bold; color: #555; margin: 12px 0 6px 0; display: block; }
+
+    .check-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .check-option { flex: 1; min-width: 45%; position: relative; }
+    .check-option input[type="radio"] { position: absolute; opacity: 0; cursor: pointer; }
+    .check-card { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; font-weight: bold; color: #444; background: #fff; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .check-option input[type="radio"]:checked + .check-card { border-color: #06C755; background: #e8f8ee; color: #06C755; }
+    .check-icon { font-size: 16px; }
+
+    .set-box { background: #f8f9fa; border-radius: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid #eee; }
+    .set-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; font-weight: bold; }
+    .preset-chips { display: flex; gap: 4px; }
+    .chip { background: #e9ecef; border: none; border-radius: 6px; padding: 3px 7px; font-size: 11px; color: #333; cursor: pointer; }
+    .chip:active { background: #06C755; color: white; }
+    .stepper-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stepper { display: flex; align-items: center; background: white; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; flex: 1; }
+    .stepper button { width: 34px; height: 34px; border: none; background: #f1f3f5; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .stepper span { flex: 1; text-align: center; font-size: 16px; font-weight: bold; }
+    .btn-cancel { background: #999; margin-top: 8px; }
+    .nA { color: #06C755; } .nB { color: #1976d2; }
+    .win-hint { font-size: 11px; color: #06C755; margin-left: 6px; }
+    .result-ok { background: #e8f8ee; color: #06C755; font-weight: bold; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; }
+    .result-wait { background: #f1f3f5; color: #777; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 13px; }
+    .err-msg { color: #d32f2f; font-size: 12px; margin-top: 8px; display: none; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sel { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; background: #fff; box-sizing: border-box; }
+    .stu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .stu { padding: 9px 8px; border: 2px solid #e0e0e0; border-radius: 8px; background: #fff; font-size: 13px; cursor: pointer; text-align: left; color: #444; }
+    .stu.on { border-color: #06C755; background: #e8f8ee; color: #06C755; font-weight: bold; }
+    .tab-btn { flex: 1 1 28%; padding: 8px 4px; border: 1px solid #ddd; background: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; color: #444; }
+    .tab-btn.active { background: #06C755; color: #fff; border-color: #06C755; }
+
+    .class-filter-bar { display: flex; align-items: center; gap: 8px; background: #e8f8ee; border: 1px solid #b7ebcb; border-radius: 10px; padding: 8px 12px; margin-top: 10px; }
+    .class-filter-bar label { font-size: 13px; font-weight: bold; color: #1b5e20; white-space: nowrap; }
+    .class-filter-bar select { flex: 1; padding: 7px 10px; border: 1px solid #06C755; border-radius: 8px; font-size: 14px; font-weight: bold; color: #111; background: #fff; }
+
+    .class-filter-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+    .filter-row { display: flex; align-items: center; gap: 8px; }
+    .filter-row label { min-width: 96px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+    .stat-box { background: #f8f9fa; border: 1px solid #eee; border-radius: 8px; padding: 8px 4px; text-align: center; }
+    .stat-num { font-size: 17px; font-weight: bold; color: #06C755; }
+    .stat-lbl { font-size: 11px; color: #666; margin-top: 2px; }
+    .progress-bar { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; margin: 6px 0 12px; }
+    .progress-fill { height: 100%; background: #06C755; transition: width 0.3s; }
+    .rank-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .rank-table th { background: #f1f3f5; color: #555; padding: 8px 4px; text-align: center; font-size: 12px; }
+    .rank-table td { padding: 9px 4px; border-bottom: 1px solid #eee; text-align: center; }
+    .rank-table td.name-col, .rank-table th.name-col { text-align: left; padding-left: 6px; }
+    .rank-1 { color: #d97706; font-weight: bold; }
+    .my-row { background: #e8f8ee; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div id="loadingBox" class="card" style="text-align:center; padding:30px;">
+    <div id="loadingText">讀取個人資料與賽程中...</div>
+  </div>
+
+  <!-- 1. 學號綁定區塊 -->
+  <div id="bindBox" class="card" style="display:none;">
+    <h2>🔗 綁定學生學號</h2>
+    <p style="font-size:14px; color:#666;">尚未綁定學號，請輸入您的學號以載入個人賽程：</p>
+    <input type="text" id="inputStudentId" placeholder="請輸入學號（例：14114157）">
+    <button class="btn" id="bindBtn" onclick="doBind()">確認綁定學號</button>
+    <button class="btn btn-dark" onclick="closeLiffWindow()">關閉視窗回到 LINE BOT</button>
+    <div style="margin-top:14px; border-top:1px solid #eee; padding-top:12px;">
+      <a href="#" onclick="toggleTeacherBind(event)" style="font-size:13px; color:#06C755; font-weight:bold;">👨‍🏫 我是老師（教師綁定）</a>
+      <div id="teacherBindBox" style="display:none;">
+        <input type="text" id="inputTeacherName" placeholder="老師姓名" style="margin-top:8px;">
+        <input type="password" id="inputTeacherCode" placeholder="教師驗證碼" style="margin-top:8px; width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; box-sizing:border-box; font-size:15px;">
+        <button class="btn" id="teacherBindBtn" onclick="doBindTeacher()">綁定為老師</button>
+      </div>
+    </div>
+    <div id="bindErr" class="err-msg"></div>
+  </div>
+
+  <!-- 2. 個人賽程總覽區塊 -->
+  <div id="dashboardBox" style="display:none;">
+    <div class="card">
+      <div class="header-bar">
+        <div>
+          <h3 id="studentTitle" style="margin-bottom:4px;">選手賽程</h3>
+          <div id="studentSub" class="sub-info"></div>
+        </div>
+        <div class="btn-group-sm">
+          <button class="rebind-btn" onclick="showRebind()">切換學號</button>
+          <button class="rebind-btn" onclick="doUnbind()">解除綁定</button>
+          <button class="close-top-btn" onclick="closeLiffWindow()">✖ 關閉</button>
+        </div>
+      </div>
+      <div class="tabs" style="margin-top:12px;">
+        <button class="tab-btn active" id="stuTabMatch" onclick="switchStudentTab('match')">📅 我的賽程</button>
+        <button class="tab-btn" id="stuTabStats" onclick="switchStudentTab('stats')">📊 比賽統計與排名</button>
+      </div>
+    </div>
+
+    <div class="card" id="stuMatchCard">
+      <div class="header-bar" style="margin-bottom:12px;">
+        <h3 style="margin:0;">📋 我的所有賽程</h3>
+        <button class="rebind-btn" onclick="loadDashboard(false)">🔄 重新整理</button>
+      </div>
+      <div class="tabs" id="matchFilterBar" style="margin-bottom:10px;">
+        <button class="tab-btn active" data-f="all" onclick="setMatchFilter('all')">所有賽程</button>
+        <button class="tab-btn" data-f="single" onclick="setMatchFilter('single')">單打</button>
+        <button class="tab-btn" data-f="double" onclick="setMatchFilter('double')">雙打</button>
+        <button class="tab-btn" data-f="team" onclick="setMatchFilter('team')">團體賽</button>
+      </div>
+      <div id="matchList"></div>
+      <button class="btn btn-dark" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
+    </div>
+  </div>
+
+  <!-- 老師管理區塊 -->
+  <div id="teacherBox" style="display:none;">
+    <div class="card">
+      <div class="header-bar">
+        <div>
+          <h3 id="teacherTitle" style="margin-bottom:4px;">老師</h3>
+          <div class="sub-info">可依班級管理賽程、名單、分組與統計</div>
+        </div>
+        <div class="btn-group-sm">
+          <button class="rebind-btn" onclick="doUnbind()">解除綁定</button>
+          <button class="close-top-btn" onclick="closeLiffWindow()">✖ 關閉</button>
+        </div>
+      </div>
+      <div class="class-filter-bar">
+        <div class="filter-row">
+          <label for="tGlobalClass">🏫 目前班級：</label>
+          <select id="tGlobalClass" onchange="onGlobalClassChange()">
+            <option value="ALL">全部班級</option>
+          </select>
+        </div>
+        <div class="filter-row">
+          <label for="tGlobalPool">🔢 組別：</label>
+          <select id="tGlobalPool" onchange="onGlobalPoolChange()">
+            <option value="ALL">全部</option>
+            <option value="1">第 1 組</option><option value="2">第 2 組</option>
+            <option value="3">第 3 組</option><option value="4">第 4 組</option>
+            <option value="5">第 5 組</option><option value="6">第 6 組</option>
+            <option value="7">第 7 組</option><option value="8">第 8 組</option>
+            <option value="9">第 9 組</option><option value="10">第 10 組</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" id="mainTabs">
+        <button class="tab-btn" data-s="單打紀錄" onclick="setTeacherSheet('單打紀錄')">單打紀錄</button>
+        <button class="tab-btn" data-s="雙打紀錄" onclick="setTeacherSheet('雙打紀錄')">雙打紀錄</button>
+        <button class="tab-btn" data-s="學生分組表" onclick="setTeacherSheet('學生分組表')">學生名單</button>
+        <button class="tab-btn" data-s="團體賽紀錄" onclick="setTeacherSheet('團體賽紀錄')">團體賽</button>
+        <button class="tab-btn" data-s="__group__" onclick="setTeacherSheet('__group__')">👥 分組配對</button>
+        <button class="tab-btn" data-s="__stats__" onclick="setTeacherSheet('__stats__')">📊 比賽統計</button>
+      </div>
+
+      <div id="tListBox">
+        <input type="text" id="tSearch" placeholder="搜尋（姓名、學號、組別…）" oninput="renderTeacherList()" style="margin-top:10px;">
+        <div class="header-bar" style="margin:10px 0;">
+          <span id="tCount" class="sub-info"></span>
+          <div class="btn-group-sm">
+            <button class="rebind-btn" onclick="loadTeacherData()">🔄 重新整理</button>
+            <button class="rebind-btn" style="background:#06C755; color:#fff;" onclick="openRowEditor(null)">➕ 新增</button>
+          </div>
+        </div>
+        <div id="tList"></div>
+      </div>
+
+      <div id="groupBox" style="display:none; margin-top:10px;">
+        <span class="section-label">1. 選擇班級</span>
+        <select id="gClass" class="sel" onchange="syncFromSubClass('group')"></select>
+        <span class="section-label">2. 選擇賽制</span>
+        <div class="tabs" id="modeTabs">
+          <button type="button" class="tab-btn" data-m="single" onclick="setGroupMode('single')">單打</button>
+          <button type="button" class="tab-btn" data-m="double" onclick="setGroupMode('double')">雙打</button>
+          <button type="button" class="tab-btn" data-m="team" onclick="setGroupMode('team')">團體賽</button>
+        </div>
+        <div id="gTeamSizeBox" style="display:none;">
+          <span class="section-label">每隊人數（3∼6 人）</span>
+          <select id="gTeamSize" class="sel" onchange="renderGroupPreview()">
+            <option value="3">3 人一隊</option><option value="4">4 人一隊</option>
+            <option value="5">5 人一隊</option><option value="6">6 人一隊</option>
+          </select>
+        </div>
         <div id="gTeamAutoBox" style="display:none;">
           <span class="section-label">依工作表 TEAM 欄位分隊</span>
           <div class="sub-info" id="gTeamAutoInfo" style="margin-bottom:6px;"></div>
