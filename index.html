@@ -400,7 +400,7 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbyRizLi1i4BbCX5Ggvb0hubI7nZ8QcHUXmm0ZKI8BQGMeysYF_rKyKx3TtsqV9liBMfoQ/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzXAotJfRXjxwurnQHJAN8c2_pRKKq37uq-2PyetQohYa1eIfsNavBfNrJrHpkWq85rYQ/exec";
 
     let liffReady = false;
     let liffInitError = "";
@@ -933,10 +933,21 @@
         gSel = members.map(s => s.id);
       } else {
         const m = teamMap();
-        gTeamSel = teamNumbers().filter(n => eligibleTeam(n) && m[n].every(s => poolOf(s) === P));
+        const skipped = [];
+        gTeamSel = [];
+        teamNumbers().forEach(n => {
+          const mem = m[n], ps = mem.map(poolOf);
+          const names = mem.map(s => s.name).join("、");
+          if (!ps.some(p => p === P)) return;                       // 與這一組無關
+          if (!eligibleTeam(n)) { skipped.push(names + "（TEAM 人數為 " + mem.length + " 人" + (gMode === "double" ? "，雙打需剛好 2 人" : "") + "）"); return; }
+          if (ps.some(p => p > 0 && p !== P)) { skipped.push(names + "（隊員組別不一致：" + ps.map(p => p || "空白").join("／") + "）"); return; }
+          gTeamSel.push(n);   // 隊員組別為此組或空白（空白者建立賽程時會自動補上組別）
+        });
         gSel = [];
-        if (!gTeamSel.length) { alert("第 " + P + " 組沒有可配對的 TEAM（雙打需 TEAM 剛好 2 人且皆分配到此組）。"); gAuto = false; }
-        else gAuto = true;
+        gAuto = gTeamSel.length > 0;
+        const msg = (gAuto ? "已載入 " + gTeamSel.length + " 組。" : "第 " + P + " 組沒有可配對的 TEAM。") +
+          (skipped.length ? "\n\n未載入：\n• " + skipped.join("\n• ") : "");
+        if (!gAuto || skipped.length) alert(msg);
       }
       renderGroupStudents();
     }
