@@ -232,9 +232,11 @@
       </div>
       <div class="ai-quick">
         <button type="button" class="ai-q" onclick="aiQuick(0)">📊 整體分析</button>
-        <button type="button" class="ai-q" onclick="aiQuick(1)">🏓 單打分析</button>
+        <button type="button" class="ai-q" onclick="aiQuick(1)">🧑 單打分析</button>
         <button type="button" class="ai-q" onclick="aiQuick(2)">👥 雙打分析</button>
-        <button type="button" class="ai-q" onclick="aiQuick(3)">🎯 下一場怎麼打</button>
+        <button type="button" class="ai-q" onclick="aiQuick(3)">🤝 團體賽分析</button>
+        <button type="button" class="ai-q" onclick="aiQuick(4)">🏆 淘汰賽分析</button>
+        <button type="button" class="ai-q" onclick="aiQuick(5)">🎯 下一場怎麼打</button>
       </div>
       <div id="aiLog"></div>
       <div class="ai-row">
@@ -324,10 +326,13 @@
           <button type="button" class="tab-btn" data-m="team" onclick="setGroupMode('team')">團體賽</button>
         </div>
         <div id="gTeamSizeBox" style="display:none;">
-          <span class="section-label">每隊人數（3∼6 人）</span>
+          <span class="section-label">每隊人數（一般團體賽 1∼30 人；採點制 2∼7 人）</span>
           <select id="gTeamSize" class="sel" onchange="renderGroupPreview()">
-            <option value="3">3 人一隊</option><option value="4">4 人一隊</option>
-            <option value="5">5 人一隊</option><option value="6">6 人一隊</option>
+            <option value="2">2 人一隊</option><option value="3">3 人一隊</option><option value="4">4 人一隊</option>
+            <option value="5">5 人一隊</option><option value="6">6 人一隊</option><option value="7">7 人一隊</option>
+            <option value="8">8 人一隊</option><option value="9">9 人一隊</option><option value="10">10 人一隊</option>
+            <option value="11">11 人一隊</option><option value="12">12 人一隊</option><option value="15">15 人一隊</option>
+            <option value="20">20 人一隊</option><option value="25">25 人一隊</option><option value="30">30 人一隊</option>
           </select>
         </div>
         <div id="gPoolBox" style="display:none; background:#f4f8ff; border:1px solid #c5d7f5; border-radius:10px; padding:10px; margin-bottom:10px;">
@@ -618,7 +623,7 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbxml7p-2R8eKrnUvHwZ6AiZAWD94JwQ2yXoLNLbXiJSCq38yXmnkE1YFWJ4i4GNCYO5hw/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzSFFpYmZvB5oZsr_qToRwwmd0wGJXbHjkvdP95vweS0_m4bawM5unCoZIYJCxhdlB0WA/exec";
 
     let liffReady = false;
     let liffInitError = "";
@@ -633,9 +638,11 @@
 
     /* ===== AI 賽事教練 ===== */
     const AI_QUICK = [
-      "請整體分析我目前的單打、雙打與團體賽成績，說明優點與需要加強的地方，並給我下一場比賽的建議。",
+      "請整體分析我目前的單打、雙打、團體賽與淘汰賽成績，說明優點與需要加強的地方，並給我下一場比賽的建議。",
       "請分析我的單打成績，包含勝率、得失分與險勝險敗的情況，並給我具體建議。",
       "請分析我的雙打成績與搭檔狀況，並給我雙打比賽的建議。",
+      "請分析我的團體賽成績。如果是點制，請看我出賽的點次、單打與雙打的表現、搭檔，以及我隊整體在單打、雙打的強弱，並給我隊上排兵布陣（誰打單打、誰搭檔雙打）和比賽的建議。",
+      "請分析我在淘汰賽的表現，包含每一輪的對手、結果與局數，並針對下一輪對手給我比賽策略；如果我已經被淘汰，請幫我檢討並給下次的改進方向。",
       "請針對我還沒打的下一場比賽，根據對手的戰績給我比賽策略。"
     ];
     const AI_DEFAULT_SPORT = "桌球";   // 第一次開啟時預設的運動項目
@@ -915,6 +922,7 @@
         Object.keys(m).map(Number).sort((a, b) => a - b).forEach(t => {
           const mem = m[t];
           if (koTMode === "double" && mem.length !== 2) return;
+          if (koTMode === "team") { const lim = tpState.ko.on ? [2, 7] : [1, 30]; if (mem.length < lim[0] || mem.length > lim[1]) return; }
           if (pool && !mem.some(s => s.pool === pool)) return;
           out.push({ key: String(t), text: "第 " + t + " 隊：" + mem.map(s => s.name.replace(/\*/g, "")).join("、"), ids: mem.map(s => s.id), team: t });
         });
@@ -938,7 +946,7 @@
         ? cands.map(c => '<label><input type="checkbox" data-k="' + esc(c.key) + '"' + (koTSel.indexOf(c.key) >= 0 ? " checked" : "") +
             ' onchange="koTToggle(this.dataset.k)"><span>' + esc(c.text) + '</span></label>').join("")
         : '<div class="sub-info" style="padding:10px;">沒有可選的' + (koTMode === "single" ? "學生" : "隊伍") +
-            (koTMode === "single" ? "。" : "（需先在「分組配對」設定 TEAM 隊號；雙打每隊需剛好 2 人）。") + '</div>';
+            (koTMode === "single" ? "。" : "（需先在「分組配對」設定 TEAM 隊號；雙打每隊需剛好 2 人；團體賽每隊 1～30 人，採點制 2～7 人）。") + '</div>';
 
       const ob = document.getElementById("koOrderBox");
       if (seed === "manual" && koTSel.length) {
@@ -1077,7 +1085,7 @@
       if (!s.rows.length) s.rows = tpDefaultRows(s.n);
       let h = '<label style="display:flex; align-items:center; gap:8px; margin:14px 0 4px; font-size:14px; cursor:pointer;">' +
         '<input type="checkbox" style="width:18px; height:18px; accent-color:#06C755;"' + (s.on ? " checked" : "") + ' onchange="tpSetOn(\'' + p + '\', this.checked)">' +
-        '<span><b>採點制</b>（多點決勝，每點可選單打／雙打）</span></label>';
+        '<span><b>採點制</b>（多點決勝，每點可選單打／雙打；每隊 2～7 人）</span></label>';
       if (s.on) {
         h += '<div class="tabs" style="margin:6px 0;">' +
           [3, 5].map(n => '<button type="button" class="tab-btn' + (s.n === n ? " active" : "") + '" onclick="tpSetCount(\'' + p + '\',' + n + ')">' + n + ' 點制' + (n === 3 ? "（單雙單）" : "（單雙單雙單）") + '</button>').join("") + '</div>';
@@ -1093,7 +1101,7 @@
           '<option value="1"' + (s.max === 1 ? " selected" : "") + '>每人最多出賽 1 點</option>' +
           '<option value="2"' + (s.max === 2 ? " selected" : "") + '>每人最多出賽 2 點</option></select></div>';
         h += '<div class="sub-info" style="margin-bottom:6px;">先贏過半點數者獲勝（' + s.n + ' 點制先贏 ' + (Math.floor(s.n / 2) + 1) + ' 點），分出勝負後不用打剩下的點。' +
-          '出賽名單由學生在每一點開打前現場選擇。若限制每人出賽點數，請確認隊員人數足夠。' +
+          '出賽名單由學生在每一點開打前現場選擇。若限制每人出賽點數，建立時會檢查隊員人數是否足夠；隊員可重複出賽時選「不限」，2 人也能打 3 點制。' +
           (p === "ko" ? '點制場次的賽制以每點設定為準，上方的「一般場次／決賽賽制」不適用於團體賽點制。' : '') + '</div>';
       }
       if (p === "gp") {
@@ -1103,7 +1111,19 @@
       box.innerHTML = h;
     }
 
-    function tpSetOn(p, on) { tpState[p].on = !!on; tpRender(p); }
+    function tpSetOn(p, on) {
+      tpState[p].on = !!on;
+      tpRender(p);
+      if (p === "gp") {   // 採點制與否會改變可選的隊伍人數範圍
+        gTeamSel = gTeamSel.filter(n => eligibleTeam(n));
+        renderGroupStudents();
+      } else if (p === "ko") {
+        const okKeys = {};
+        koTCands(0).forEach(c => { okKeys[c.key] = 1; });
+        koTSel = koTSel.filter(k => okKeys[k]);
+        koTRenderPick();
+      }
+    }
     function tpSetCount(p, n) {
       const s = tpState[p], old = s.rows;
       s.n = n;
@@ -1624,10 +1644,10 @@
     }
     function teamNumbers() { return Object.keys(teamMap()).map(Number).sort((a, b) => a - b); }
 
-    // 該賽制下，哪些隊號可用：團體賽不限人數；雙打僅限剛好 2 人的隊
+    // 該賽制下，哪些隊號可用：一般團體賽 1～30 人、採點制 2～7 人；雙打僅限剛好 2 人的隊
     function eligibleTeam(n) {
       const m = teamMap()[n] || [];
-      return gMode === "double" ? m.length === 2 : m.length >= 1;
+      return gMode === "double" ? m.length === 2 : (tpState.gp.on ? (m.length >= 2 && m.length <= 7) : (m.length >= 1 && m.length <= 30));
     }
     function unassignedStudents() { return visibleStudents().filter(s => !(s.team > 0)); }
 
@@ -1887,6 +1907,10 @@
           return { error: "已選 " + gSel.length + " 人，無法平均分成每組 " + size + " 人（人數需為 " + size + " 的倍數）。" };
         }
         for (let i = 0; i < gSel.length; i += size) { groups.push(gSel.slice(i, i + size)); teamNos.push(0); }
+      }
+      if (gMode === "team" && tpState.gp.on) {
+        const bad = groups.filter(g => g.length < 2 || g.length > 7)[0];
+        if (bad) return { error: "採點制的團體賽每隊需 2～7 人（有一隊是 " + bad.length + " 人），請調整「每隊人數」或關閉點制。" };
       }
       if (groups.length < 2) return { error: "至少需要 2 " + (size === 1 ? "位選手" : "組／隊") + " 才能配對。" };
       return { groups: groups, teamNos: teamNos, reuse: gReuse || gExtra.length > 0 };
