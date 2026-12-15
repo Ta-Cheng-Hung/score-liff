@@ -98,6 +98,40 @@
     .ai-sport select { flex: 1; min-width: 0; }
     .ai-sport input[type="text"] { flex: 1; width: auto; min-width: 0; }
     .ai-note { font-size: 11px; color: #888; margin-top: 8px; line-height: 1.5; }
+
+    /* 淘汰賽 */
+    .ko-wrap { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; -webkit-overflow-scrolling: touch; }
+    .ko-col { flex: 0 0 auto; min-width: 172px; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+    .ko-col-t { text-align: center; font-size: 13px; font-weight: bold; color: #555; padding: 4px 0; border-bottom: 2px solid #06C755; }
+    .ko-m { border: 1px solid #ddd; border-radius: 8px; background: #fff; font-size: 13px; overflow: hidden; }
+    .ko-m.mine { border-color: #06C755; box-shadow: 0 0 0 2px rgba(6, 199, 85, .25); }
+    .ko-m.bye { opacity: .55; }
+    .ko-m.wait { background: #fafafa; }
+    .ko-tag { font-size: 11px; font-weight: bold; background: #fff3e0; color: #ef6c00; padding: 2px 8px; }
+    .ko-side { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; }
+    .ko-side + .ko-side { border-top: 1px solid #eee; }
+    .ko-side.win { font-weight: bold; background: #e8f8ee; }
+    .ko-side.lose { color: #999; }
+    .ko-side.pending { color: #aaa; font-style: italic; }
+    .ko-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .ko-seed { display: inline-block; min-width: 16px; margin-right: 5px; padding: 0 3px; border-radius: 4px; background: #eee; color: #666; text-align: center; font-size: 10px; font-style: normal; }
+    .ko-names { display: block; font-size: 10px; color: #999; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ko-sc { font-variant-numeric: tabular-nums; font-weight: bold; flex: none; }
+    .ko-detail { font-size: 11px; color: #777; padding: 2px 8px; border-top: 1px dashed #eee; }
+    .ko-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: #888; padding: 4px 8px; background: #f7f8f9; border-top: 1px solid #eee; }
+    .ko-btn { border: none; background: #06C755; color: #fff; border-radius: 5px; padding: 4px 9px; font-size: 12px; font-weight: bold; cursor: pointer; flex: none; }
+    .ko-btn.gray { background: #9aa0a6; }
+    .ko-item { display: flex; align-items: center; gap: 8px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; background: #fff; }
+    .ko-item.mine { border-color: #06C755; }
+    .ko-head { margin: 10px 0 6px; }
+    .ko-champ { margin-top: 6px; padding: 8px 10px; background: #fff8e1; border-radius: 8px; font-weight: bold; color: #b26a00; }
+    .ko-pick { max-height: 260px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; padding: 2px 10px; margin: 6px 0; }
+    .ko-pick label { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 14px; border-bottom: 1px solid #f3f3f3; cursor: pointer; }
+    .ko-pick input { width: 18px; height: 18px; accent-color: #06C755; flex: none; }
+    .ko-order .row { display: flex; align-items: center; gap: 6px; padding: 5px 0; font-size: 14px; border-bottom: 1px solid #f3f3f3; }
+    .ko-order .n { width: 26px; color: #06C755; font-weight: bold; flex: none; }
+    .ko-order .t { flex: 1; min-width: 0; }
+    .check-option input:disabled + .check-card { opacity: .4; }
   </style>
 </head>
 <body>
@@ -142,6 +176,7 @@
         <button class="tab-btn active" id="stuTabMatch" onclick="switchStudentTab('match')">📅 我的賽程</button>
         <button class="tab-btn" id="stuTabStats" onclick="switchStudentTab('stats')">📊 比賽統計與排名</button>
         <button class="tab-btn" id="stuTabAi" onclick="switchStudentTab('ai')">🤖 AI 教練</button>
+        <button class="tab-btn" id="stuTabKo" onclick="switchStudentTab('ko')">🏆 淘汰賽</button>
       </div>
     </div>
 
@@ -155,6 +190,7 @@
         <button class="tab-btn" data-f="single" onclick="setMatchFilter('single')">單打</button>
         <button class="tab-btn" data-f="double" onclick="setMatchFilter('double')">雙打</button>
         <button class="tab-btn" data-f="team" onclick="setMatchFilter('team')">團體賽</button>
+        <button class="tab-btn" data-f="ko" onclick="setMatchFilter('ko')">淘汰賽</button>
       </div>
       <div id="matchList"></div>
       <button class="btn btn-dark" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
@@ -193,6 +229,17 @@
         <button class="btn" id="aiSendBtn" onclick="aiSend()">送出</button>
       </div>
       <div class="ai-note">AI 只看得到你自己的比賽資料，且目前只記錄每場總分與勝負，建議僅供參考。</div>
+    </div>
+
+    <!-- 淘汰賽籤表（學生） -->
+    <div class="card" id="koBox" style="display:none;">
+      <div class="header-bar" style="margin-bottom:4px;">
+        <h3 style="margin:0;">🏆 淘汰賽籤表</h3>
+        <button class="rebind-btn" onclick="koStuLoad()">🔄 更新</button>
+      </div>
+      <div class="sub-info" style="margin-bottom:8px;">綠框＝有你的比賽。輪到你時，到「我的賽程」登錄成績，贏的人會自動晉級。</div>
+      <div id="koStuList"></div>
+      <div id="koStuView"></div>
     </div>
   </div>
 
@@ -238,6 +285,7 @@
         <button class="tab-btn" data-s="團體賽紀錄" onclick="setTeacherSheet('團體賽紀錄')">團體賽</button>
         <button class="tab-btn" data-s="__group__" onclick="setTeacherSheet('__group__')">👥 分組配對</button>
         <button class="tab-btn" data-s="__stats__" onclick="setTeacherSheet('__stats__')">📊 比賽統計</button>
+        <button class="tab-btn" data-s="__ko__" onclick="setTeacherSheet('__ko__')">🏆 淘汰賽</button>
       </div>
 
       <div id="tListBox">
@@ -317,6 +365,96 @@
         <div id="gStudents"></div>
         <div id="gPreview"></div>
         <button class="btn" id="gCreateBtn" onclick="createMatches()">產生對戰（循環賽）</button>
+      </div>
+
+
+      <!-- 淘汰賽（老師） -->
+      <div id="koTBox" style="display:none; margin-top:10px;">
+        <span class="section-label">1. 選擇班級與項目</span>
+        <select id="koClass" class="sel" onchange="koTLoadRoster()"></select>
+        <div class="tabs" id="koModeTabs" style="margin-top:8px;">
+          <button type="button" class="tab-btn active" data-m="single" onclick="koTSetMode('single')">單打</button>
+          <button type="button" class="tab-btn" data-m="double" onclick="koTSetMode('double')">雙打</button>
+          <button type="button" class="tab-btn" data-m="team" onclick="koTSetMode('team')">團體賽</button>
+        </div>
+
+        <span class="section-label">2. 籤位怎麼排</span>
+        <select id="koSeed" class="sel" onchange="koTRenderPick()">
+          <option value="random">🎲 隨機抽籤</option>
+          <option value="manual">✋ 手動排序（依序為種子 1、2、3…）</option>
+          <option value="rank">📈 依循環賽名次排種子</option>
+        </select>
+
+        <div id="koPickBox">
+          <div class="header-bar" style="margin-top:12px;">
+            <span class="section-label" style="margin:0;">3. 選擇參賽者（已選 <span id="koSelCount">0</span>）</span>
+            <div class="btn-group-sm">
+              <button type="button" class="rebind-btn" onclick="koTSelectAll(true)">全選</button>
+              <button type="button" class="rebind-btn" onclick="koTSelectAll(false)">清除</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+            <span id="koPoolLabel" class="sub-info" style="white-space:nowrap;">單打組別</span>
+            <select id="koPoolFilter" class="sel" onchange="koTRenderPick()">
+              <option value="0">全部</option>
+              <option value="1">第 1 組</option><option value="2">第 2 組</option><option value="3">第 3 組</option>
+              <option value="4">第 4 組</option><option value="5">第 5 組</option><option value="6">第 6 組</option>
+              <option value="7">第 7 組</option><option value="8">第 8 組</option><option value="9">第 9 組</option>
+              <option value="10">第 10 組</option>
+            </select>
+          </div>
+          <div id="koPickList" class="ko-pick"></div>
+          <div id="koOrderBox" style="display:none;">
+            <span class="section-label">種子順序（1 號最強；人數少於籤數時，1 號種子優先輪空）</span>
+            <div id="koOrderList" class="ko-order"></div>
+          </div>
+        </div>
+
+        <div id="koRankBox" style="display:none;">
+          <span class="section-label">3. 取哪一組循環賽的名次</span>
+          <select id="koRankPool" class="sel">
+            <option value="1">第 1 組</option><option value="2">第 2 組</option><option value="3">第 3 組</option>
+            <option value="4">第 4 組</option><option value="5">第 5 組</option><option value="6">第 6 組</option>
+            <option value="7">第 7 組</option><option value="8">第 8 組</option><option value="9">第 9 組</option>
+            <option value="10">第 10 組</option>
+          </select>
+          <input type="text" id="koTopN" inputmode="numeric" placeholder="取前幾名（留空＝所有有成績的選手）" style="margin-top:8px;">
+          <div class="sub-info" style="margin-top:6px;">依該組目前的積分榜（勝場積分 → 淨勝分 → 勝場）排種子，第 1 名為 1 號種子。</div>
+        </div>
+
+        <span class="section-label">4. 籤表設定</span>
+        <select id="koSize" class="sel">
+          <option value="0">籤數：自動（剛好容納人數）</option>
+          <option value="4">4 籤</option><option value="8">8 籤</option>
+          <option value="16">16 籤</option><option value="32">32 籤</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:8px; margin:10px 0 4px; font-size:14px; cursor:pointer;">
+          <input type="checkbox" id="koThird" style="width:18px; height:18px; accent-color:#06C755;">
+          <span>加辦季軍賽（準決賽兩位輸家對戰）</span>
+        </label>
+        <span class="section-label">一般場次賽制</span>
+        <select id="koFmt" class="sel">
+          <option value="bo3">三局兩勝</option>
+          <option value="bo1">單局制</option>
+          <option value="free">由選手登錄時自選</option>
+        </select>
+        <span class="section-label">決賽與季軍賽賽制</span>
+        <select id="koFmtFinal" class="sel">
+          <option value="same">同一般場次</option>
+          <option value="bo3">三局兩勝</option>
+          <option value="bo1">單局制</option>
+          <option value="free">由選手登錄時自選</option>
+        </select>
+        <span class="section-label">標題（可留空）</span>
+        <input type="text" id="koTitle" maxlength="30" placeholder="例：春季盃單打淘汰賽">
+        <button class="btn" id="koCreateBtn" style="margin-top:14px;" onclick="koTCreate()">建立淘汰賽</button>
+
+        <div class="header-bar" style="margin-top:18px;">
+          <span class="section-label" style="margin:0;">已建立的淘汰賽（此班級）</span>
+          <button type="button" class="rebind-btn" onclick="koTLoadList()">🔄 重新整理</button>
+        </div>
+        <div id="koTList"></div>
+        <div id="koTView"></div>
       </div>
 
       <button class="btn btn-dark" id="teacherCloseBtn" onclick="closeLiffWindow()">🔙 關閉視窗回到 LINE BOT</button>
@@ -454,7 +592,7 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbwJY3h1iYBymPk9XjIgqbwdDM2BgZJf7oxkNDB4gnxsUVxjb_SXUJLbPC089-jEdVEkUQ/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbySNJv2pUtVG9cx0NXRB1IiCTAFL9BHLJQ29gMGU_oFvlPrSYLqBmkVSj4oL27UhVfPmw/exec";
 
     let liffReady = false;
     let liffInitError = "";
@@ -585,6 +723,306 @@
           const log = document.getElementById("aiLog");
           log.scrollTop = log.scrollHeight;
         });
+    }
+
+
+    /* ===== 淘汰賽 ===== */
+    const KO_FMT_LABEL = { bo1: "單局制", bo3: "三局兩勝", free: "選手自選" };
+    const KO_MODE_LABEL = { single: "單打", double: "雙打", team: "團體賽" };
+    let koData = { stu: null, tea: null };
+    let koTInited = false, koTMode = "single", koTStudents = [], koTSel = [];
+
+    // ctx：'stu' 學生、'tea' 老師；part：'List' / 'View'
+    function koEl(ctx, part) { return document.getElementById((ctx === "stu" ? "koStu" : "koT") + part); }
+
+    function koRenderList(ctx, list) {
+      const el = koEl(ctx, "List");
+      if (!list.length) {
+        el.innerHTML = '<div class="sub-info" style="padding:12px; text-align:center;">目前沒有淘汰賽。</div>';
+        koEl(ctx, "View").innerHTML = "";
+        return;
+      }
+      el.innerHTML = list.map(b => {
+        const champ = b.champion ? " ｜ 🏆 " + esc(b.champion) : "";
+        return '<div class="ko-item' + (b.mine ? ' mine' : '') + '" onclick="koOpen(\'' + ctx + '\',' + b.bracket + ',true)">' +
+          '<div style="flex:1; min-width:0;">' +
+            '<div style="font-weight:bold;">#' + b.bracket + ' ' + esc(b.title) + (b.mine ? ' <span class="badge badge-yes">我有參賽</span>' : '') + '</div>' +
+            '<div class="sub-info">' + esc(KO_MODE_LABEL[b.mode] || b.mode) + ' ｜ ' + b.size + ' 籤 ｜ 已完成 ' + b.done + '/' + b.total + ' 場' + champ + '</div>' +
+          '</div>' +
+          (ctx === "tea" ? '<button type="button" class="ko-btn gray" onclick="event.stopPropagation(); koTDelete(' + b.bracket + ')">刪除</button>' : '') +
+        '</div>';
+      }).join("");
+    }
+
+    function koOpen(ctx, n, scroll) {
+      const v = koEl(ctx, "View");
+      v.innerHTML = '<div class="sub-info" style="padding:12px; text-align:center;">讀取籤表中…</div>';
+      callApi("koGet", { bracket: n }).then(d => {
+        koData[ctx] = d;
+        koRenderBracket(ctx, d);
+        if (scroll) { try { v.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+      }).catch(err => { v.innerText = "讀取失敗：" + err.message; });
+    }
+
+    function koSideHtml(s, m, side, mode) {
+      const cls = ["ko-side"];
+      if (s.state !== "filled") cls.push("pending");
+      else if (m.status === "done") cls.push(m.winSide === side ? "win" : "lose");
+      let name;
+      if (s.state === "filled") {
+        name = (s.seed ? '<i class="ko-seed">' + s.seed + '</i>' : '') + esc(s.label) +
+          (mode === "team" && s.names ? '<span class="ko-names">' + esc(s.names) + '</span>' : '');
+      } else {
+        name = s.state === "bye" ? "輪空" : "待定";
+      }
+      let sc = "";
+      if (m.status === "done") {
+        const single = String(m.detail).indexOf(",") < 0;
+        sc = single ? (side === "A" ? m.scoreA : m.scoreB) : (side === "A" ? m.setsA : m.setsB);
+      }
+      return '<div class="' + cls.join(" ") + '"><span class="ko-nm">' + name + '</span><span class="ko-sc">' + sc + '</span></div>';
+    }
+
+    function koMatchHtml(d, m, ctx) {
+      const isT = ctx === "tea";
+      let st = { wait: "⏳ 等待上一輪", ready: "📝 待比賽", done: "✅ 已完賽", bye: "輪空晉級" }[m.status] || "";
+      if (!isT && m.mine && m.status === "ready") st = "📝 到「我的賽程」登錄";
+      let btn = "";
+      if (isT && m.status === "ready") btn = '<button type="button" class="ko-btn" onclick="koTeacherEnter(' + m.rowIndex + ')">登錄成績</button>';
+      else if (isT && m.status === "done") btn = '<button type="button" class="ko-btn gray" onclick="koTeacherReset(' + m.rowIndex + ')">重置</button>';
+      const detail = (m.status === "done" && m.detail) ? '<div class="ko-detail">' + esc(m.detail) + '</div>' : "";
+      const tag = (m.roundName === "季軍賽" || m.roundName === "決賽") ? '<div class="ko-tag">' + esc(m.roundName) + '</div>' : "";
+      return '<div class="ko-m' + (m.mine ? ' mine' : '') + ' ' + m.status + '">' + tag +
+        koSideHtml(m.a, m, "A", d.meta.mode) + koSideHtml(m.b, m, "B", d.meta.mode) + detail +
+        '<div class="ko-meta"><span>' + st + ' · ' + (KO_FMT_LABEL[m.format] || "") + '</span>' + btn + '</div></div>';
+    }
+
+    function koRenderBracket(ctx, d) {
+      const mt = d.meta;
+      let head = '<div class="ko-head"><b>#' + mt.bracket + ' ' + esc(mt.title) + '</b>' +
+        '<div class="sub-info">' + esc(KO_MODE_LABEL[mt.mode] || "") + ' ｜ ' + mt.size + ' 籤</div>';
+      if (mt.champion) head += '<div class="ko-champ">🏆 冠軍：' + esc(mt.champion) + (mt.thirdName ? '　🥉 季軍：' + esc(mt.thirdName) : '') + '</div>';
+      head += '</div>';
+      const cols = d.rounds.map(r =>
+        '<div class="ko-col"><div class="ko-col-t">' + esc(r.name) + '</div>' + r.matches.map(m => koMatchHtml(d, m, ctx)).join("") + '</div>'
+      ).join("");
+      koEl(ctx, "View").innerHTML = head + '<div class="ko-wrap">' + cols + '</div>';
+    }
+
+    /* --- 學生端 --- */
+    function koStuLoad() {
+      const el = document.getElementById("koStuList");
+      el.innerHTML = '<div class="sub-info" style="padding:12px; text-align:center;">讀取中…</div>';
+      document.getElementById("koStuView").innerHTML = "";
+      callApi("koList", {}).then(res => {
+        const list = res.brackets || [];
+        koRenderList("stu", list);
+        if (list.length) koOpen("stu", (list.filter(b => b.mine)[0] || list[0]).bracket, false);
+      }).catch(err => { el.innerText = "讀取失敗：" + err.message; });
+    }
+
+    /* --- 老師端 --- */
+    function koTInit() {
+      koTSetMode(koTMode);
+      const gCls = document.getElementById("tGlobalClass").value;
+      if (koTInited) {
+        if (gCls && gCls !== "ALL" && document.getElementById("koClass").value !== gCls) {
+          document.getElementById("koClass").value = gCls;
+          koTLoadRoster();
+        } else {
+          koTLoadList();
+        }
+        return;
+      }
+      callApi("teacherRoster", { peclass: "" }).then(res => {
+        const cls = res.classes || [];
+        populateGlobalClassSelect(cls);
+        document.getElementById("koClass").innerHTML = cls.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join("");
+        if (gCls && gCls !== "ALL") document.getElementById("koClass").value = gCls;
+        koTInited = true;
+        koTLoadRoster();
+      }).catch(err => alert("讀取班級失敗：" + err.message));
+    }
+
+    function koTSetMode(m) {
+      if (m !== koTMode) koTSel = [];
+      koTMode = m;
+      document.querySelectorAll("#koModeTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.m === m));
+      koTRenderPick();
+    }
+
+    function koTLoadRoster() {
+      const cls = document.getElementById("koClass").value;
+      if (!cls) return;
+      document.getElementById("koPickList").innerText = "讀取中…";
+      callApi("teacherRoster", { peclass: cls }).then(res => {
+        koTStudents = res.students || [];
+        koTSel = [];
+        koTRenderPick();
+      }).catch(err => { document.getElementById("koPickList").innerText = "讀取失敗：" + err.message; });
+      koTLoadList();
+    }
+
+    function koTLoadList() {
+      const cls = document.getElementById("koClass").value;
+      if (!cls) return;
+      callApi("koList", { peclass: cls }).then(res => koRenderList("tea", res.brackets || []))
+        .catch(err => { document.getElementById("koTList").innerText = "讀取失敗：" + err.message; });
+    }
+
+    // 候選者：單打＝學生；雙打／團體賽＝TEAM 隊（雙打限 2 人）。pool=0 表示不篩選組別
+    function koTCands(pool) {
+      const out = [];
+      if (koTMode === "single") {
+        koTStudents.forEach(s => {
+          if (!pool || s.singlePool === pool) out.push({ key: s.id, text: s.name.replace(/\*/g, "") + "（" + s.id + "）", ids: [s.id], team: 0 });
+        });
+      } else {
+        const m = {};
+        koTStudents.forEach(s => { if (s.team > 0) (m[s.team] = m[s.team] || []).push(s); });
+        Object.keys(m).map(Number).sort((a, b) => a - b).forEach(t => {
+          const mem = m[t];
+          if (koTMode === "double" && mem.length !== 2) return;
+          if (pool && !mem.some(s => s.pool === pool)) return;
+          out.push({ key: String(t), text: "第 " + t + " 隊：" + mem.map(s => s.name.replace(/\*/g, "")).join("、"), ids: mem.map(s => s.id), team: t });
+        });
+      }
+      return out;
+    }
+
+    function koTRenderPick() {
+      const seed = document.getElementById("koSeed").value;
+      const isRank = seed === "rank";
+      document.getElementById("koPickBox").style.display = isRank ? "none" : "block";
+      document.getElementById("koRankBox").style.display = isRank ? "block" : "none";
+      document.getElementById("koPoolLabel").innerText = koTMode === "single" ? "單打組別" : "雙打／團體賽組別";
+      if (isRank) return;
+
+      const cands = koTCands(Number(document.getElementById("koPoolFilter").value) || 0);
+      document.getElementById("koSelCount").innerText = koTSel.length;
+      document.getElementById("koPickList").innerHTML = cands.length
+        ? cands.map(c => '<label><input type="checkbox" data-k="' + esc(c.key) + '"' + (koTSel.indexOf(c.key) >= 0 ? " checked" : "") +
+            ' onchange="koTToggle(this.dataset.k)"><span>' + esc(c.text) + '</span></label>').join("")
+        : '<div class="sub-info" style="padding:10px;">沒有可選的' + (koTMode === "single" ? "學生" : "隊伍") +
+            (koTMode === "single" ? "。" : "（需先在「分組配對」設定 TEAM 隊號；雙打每隊需剛好 2 人）。") + '</div>';
+
+      const ob = document.getElementById("koOrderBox");
+      if (seed === "manual" && koTSel.length) {
+        const all = {};
+        koTCands(0).forEach(c => { all[c.key] = c; });
+        ob.style.display = "block";
+        document.getElementById("koOrderList").innerHTML = koTSel.map((k, i) =>
+          '<div class="row"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(all[k] ? all[k].text : k) + '</span>' +
+          '<button type="button" class="ko-btn gray" onclick="koTMove(' + i + ',-1)">↑</button>' +
+          '<button type="button" class="ko-btn gray" onclick="koTMove(' + i + ',1)">↓</button></div>').join("");
+      } else {
+        ob.style.display = "none";
+      }
+    }
+
+    function koTToggle(key) {
+      const i = koTSel.indexOf(key);
+      if (i >= 0) koTSel.splice(i, 1); else koTSel.push(key);
+      koTRenderPick();
+    }
+
+    function koTSelectAll(all) {
+      if (all) {
+        koTCands(Number(document.getElementById("koPoolFilter").value) || 0).forEach(c => { if (koTSel.indexOf(c.key) < 0) koTSel.push(c.key); });
+      } else {
+        koTSel = [];
+      }
+      koTRenderPick();
+    }
+
+    function koTMove(i, d) {
+      const j = i + d;
+      if (j < 0 || j >= koTSel.length) return;
+      const t = koTSel[i]; koTSel[i] = koTSel[j]; koTSel[j] = t;
+      koTRenderPick();
+    }
+
+    function koTCreate() {
+      const cls = document.getElementById("koClass").value;
+      if (!cls) { alert("請先選擇班級。"); return; }
+      const seed = document.getElementById("koSeed").value;
+      const payload = {
+        mode: koTMode, peclass: cls, seeding: seed,
+        title: document.getElementById("koTitle").value.trim(),
+        size: Number(document.getElementById("koSize").value) || 0,
+        thirdPlace: document.getElementById("koThird").checked,
+        format: document.getElementById("koFmt").value,
+        finalFormat: document.getElementById("koFmtFinal").value
+      };
+      if (seed === "rank") {
+        payload.sourcePool = Number(document.getElementById("koRankPool").value) || 0;
+        payload.topN = Number(document.getElementById("koTopN").value) || 0;
+      } else {
+        const all = {};
+        koTCands(0).forEach(c => { all[c.key] = c; });
+        payload.entries = koTSel.filter(k => all[k]).map(k => ({ ids: all[k].ids, team: all[k].team }));
+        if (payload.entries.length < 2) { alert("請至少選擇 2 位（隊）參賽者。"); return; }
+      }
+      const btn = document.getElementById("koCreateBtn");
+      btn.disabled = true; btn.innerText = "建立中…";
+      callApi("teacherKoCreate", payload).then(res => {
+        btn.disabled = false; btn.innerText = "建立淘汰賽";
+        alert(res.message);
+        koTSel = [];
+        koTRenderPick();
+        koTLoadList();
+        koOpen("tea", res.bracket, true);
+      }).catch(err => {
+        btn.disabled = false; btn.innerText = "建立淘汰賽";
+        alert("建立失敗：" + err.message);
+      });
+    }
+
+    function koTDelete(n) {
+      if (!confirm("確定要刪除淘汰賽 #" + n + " 嗎？所有場次與成績都會一併刪除，無法復原。")) return;
+      callApi("teacherKoDelete", { bracket: n }).then(res => {
+        alert(res.message);
+        koData.tea = null;
+        document.getElementById("koTView").innerHTML = "";
+        koTLoadList();
+      }).catch(err => alert("刪除失敗：" + err.message));
+    }
+
+    function koTeacherEnter(rowIndex) {
+      const d = koData.tea;
+      if (!d) return;
+      let m = null;
+      d.rounds.forEach(r => r.matches.forEach(x => { if (x.rowIndex === rowIndex) m = x; }));
+      if (!m) return;
+      openScoreModal({
+        matchType: "ko", typeLabel: "淘汰賽", peclass: d.meta.peclass, pool: d.meta.bracket, title: d.meta.title,
+        roundName: m.roundName, format: m.format, rowIndex: m.rowIndex,
+        sideA: { name: m.a.label }, sideB: { name: m.b.label }, asTeacher: true
+      });
+    }
+
+    function koTeacherReset(rowIndex) {
+      if (!confirm("確定要重置這場比賽的成績嗎？（下一場尚未登錄時才可重置）")) return;
+      callApi("teacherKoReset", { rowIndex: rowIndex }).then(res => {
+        alert(res.message);
+        if (koData.tea) koOpen("tea", koData.tea.meta.bracket, false);
+        koTLoadList();
+      }).catch(err => alert("重置失敗：" + err.message));
+    }
+
+    function koTeacherSubmit(matchCopy, scores) {
+      const btn = document.getElementById("saveScoreBtn");
+      btn.disabled = true; btn.innerText = "寫入中...";
+      callApi("teacherKoSubmit", { rowIndex: matchCopy.rowIndex, scores: scores }).then(res => {
+        btn.disabled = false; btn.innerText = "確認送出成績";
+        closeModal();
+        alert("✅ 已登錄。勝方：" + res.winner + (res.next || ""));
+        koOpen("tea", matchCopy.pool, false);
+        koTLoadList();
+      }).catch(err => {
+        btn.disabled = false; btn.innerText = "確認送出成績";
+        alert("登錄失敗：" + err.message);
+      });
     }
 
     function callApi(action, data) {
@@ -727,16 +1165,20 @@
     function switchStudentTab(tab) {
       const isStats = (tab === "stats");
       const isAi = (tab === "ai");
+      const isKo = (tab === "ko");
       document.getElementById("stuTabMatch").classList.toggle("active", tab === "match");
       document.getElementById("stuTabStats").classList.toggle("active", isStats);
       document.getElementById("stuTabAi").classList.toggle("active", isAi);
-      document.getElementById("stuMatchCard").style.display = (isStats || isAi) ? "none" : "block";
+      document.getElementById("stuTabKo").classList.toggle("active", isKo);
+      document.getElementById("stuMatchCard").style.display = (isStats || isAi || isKo) ? "none" : "block";
       document.getElementById("statsBox").style.display = isStats ? "block" : "none";
       document.getElementById("aiBox").style.display = isAi ? "block" : "none";
+      document.getElementById("koBox").style.display = isKo ? "block" : "none";
       if (isStats) {
         loadStats(true, currentStudent ? currentStudent.peclass : "");
       }
       if (isAi) aiInit();
+      if (isKo) koStuLoad();
     }
 
     function loadStats(resetPool = false, presetClass = "") {
@@ -867,6 +1309,10 @@
 
     function onGlobalClassChange() {
       const cls = document.getElementById("tGlobalClass").value;
+      if (tSheet === "__ko__") {
+        if (cls !== "ALL" && document.getElementById("koClass").value !== cls) { document.getElementById("koClass").value = cls; koTLoadRoster(); }
+        return;
+      }
       if (tSheet === "__group__") {
         if (cls !== "ALL") {
           document.getElementById("gClass").value = cls;
@@ -882,6 +1328,7 @@
 
     function onGlobalPoolChange() {
       const pool = document.getElementById("tGlobalPool").value;
+      if (tSheet === "__ko__") return;
       if (tSheet === "__group__") {
         if (pool !== "ALL") document.getElementById("gPool").value = pool;
       } else if (tSheet === "__stats__") {
@@ -1288,13 +1735,16 @@
       document.querySelectorAll("#mainTabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.s === tSheet));
       const isGroup = (tSheet === "__group__");
       const isStats = (tSheet === "__stats__");
+      const isKo = (tSheet === "__ko__");
 
-      document.getElementById("tListBox").style.display = (!isGroup && !isStats) ? "block" : "none";
+      document.getElementById("tListBox").style.display = (!isGroup && !isStats && !isKo) ? "block" : "none";
+      document.getElementById("koTBox").style.display = isKo ? "block" : "none";
       document.getElementById("groupBox").style.display = isGroup ? "block" : "none";
       document.getElementById("statsBox").style.display = isStats ? "block" : "none";
       document.getElementById("teacherCloseBtn").style.display = isStats ? "none" : "block";
 
       if (isGroup) { initGroupPanel(); return; }
+      if (isKo) { koTInit(); return; }
       if (isStats) {
         const gCls = document.getElementById("tGlobalClass").value;
         loadStats(true, gCls !== "ALL" ? gCls : "");
@@ -1410,6 +1860,8 @@
       document.getElementById("stuTabStats").classList.remove("active");
       document.getElementById("stuTabAi").classList.remove("active");
       document.getElementById("aiBox").style.display = "none";
+      document.getElementById("koBox").style.display = "none";
+      document.getElementById("stuTabKo").classList.remove("active");
 
       document.getElementById("studentTitle").innerText = `${student.name} (${student.studentId})`;
       document.getElementById("studentSub").innerText = `體育班級：${student.peclass}`;
@@ -1419,7 +1871,7 @@
 
       // 篩選按鈕：顯示各類賽程數量
       const all = matches || [];
-      const labels = { all: "所有賽程", single: "單打", double: "雙打", team: "團體賽" };
+      const labels = { all: "所有賽程", single: "單打", double: "雙打", team: "團體賽", ko: "淘汰賽" };
       document.querySelectorAll("#matchFilterBar .tab-btn").forEach(b => {
         const f = b.dataset.f;
         const cnt = f === "all" ? all.length : all.filter(m => m.matchType === f).length;
@@ -1435,24 +1887,37 @@
       }
 
       shown.forEach(m => {
+        const isKo = m.matchType === 'ko';
         const isDone = m.gameStatus === 'yes';
+        const isWait = isKo && m.koStatus === 'wait';
         const div = document.createElement("div");
         div.className = `match-item ${isDone ? 'done' : 'pending'}`;
+        if (isWait) { div.style.cursor = "default"; div.style.borderLeftColor = "#bbb"; }
+        const headText = isKo
+          ? `【淘汰賽】${esc(m.title)} - ${esc(m.roundName)}（${esc(KO_FMT_LABEL[m.format] || "")}）`
+          : `【${m.typeLabel}】${m.peclass} - 第 ${m.pool} 組 (#${m.matchNo})`;
+        const badge = isDone ? '✅ 已有資料 (GAME=yes)' : (isWait ? '⏳ 等待上一輪結果' : '📝 需輸入成績 (GAME=no)');
+        const nameA = isKo ? esc(m.sideA.name) : m.sideA.name;
+        const nameB = isKo ? esc(m.sideB.name) : m.sideB.name;
+        let info;
+        if (isDone) {
+          info = `總分：<strong>${m.scoreA} : ${m.scoreB}</strong>` +
+            (isKo ? ` ｜ 局數：<strong>${m.setsA} : ${m.setsB}</strong>` : '') +
+            ` ｜ 勝方：<strong>${isKo ? esc(m.winName) : m.winName}</strong>`;
+        } else if (isWait) {
+          info = `<span style="color:#888;">對手尚未決定，等上一輪比賽結束後才能登錄。</span>`;
+        } else {
+          info = `<span style="color:#ef6c00;">👉 點擊此卡片勾選對戰結果</span>`;
+        }
         div.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="sub-info">【${m.typeLabel}】${m.peclass} - 第 ${m.pool} 組 (#${m.matchNo})</span>
-            <span class="badge ${isDone ? 'badge-yes' : 'badge-no'}">
-              ${isDone ? '✅ 已有資料 (GAME=yes)' : '📝 需輸入成績 (GAME=no)'}
-            </span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span class="sub-info">${headText}</span>
+            <span class="badge ${isDone ? 'badge-yes' : 'badge-no'}">${badge}</span>
           </div>
-          <div class="vs-title">${m.sideA.name}  VS  ${m.sideB.name}</div>
-          <div class="sub-info">
-            ${isDone
-              ? `總分：<strong>${m.scoreA} : ${m.scoreB}</strong> ｜ 勝方：<strong>${m.winName}</strong>`
-              : `<span style="color:#ef6c00;">👉 點擊此卡片勾選對戰結果</span>`}
-          </div>
+          <div class="vs-title">${nameA}  VS  ${nameB}</div>
+          <div class="sub-info">${info}</div>
         `;
-        if (!isDone) div.onclick = () => openScoreModal(m);
+        if (!isDone && !isWait) div.onclick = () => openScoreModal(m);
         listEl.appendChild(div);
       });
     }
@@ -1464,11 +1929,18 @@
 
     function openScoreModal(match) {
       selectedMatch = match;
-      document.getElementById("modalSubTitle").innerText = `【${match.typeLabel}】${match.peclass} 第 ${match.pool} 組`;
+      document.getElementById("modalSubTitle").innerText = match.matchType === "ko"
+        ? `【淘汰賽】${match.title} - ${match.roundName}（${KO_FMT_LABEL[match.format] || ""}）`
+        : `【${match.typeLabel}】${match.peclass} 第 ${match.pool} 組`;
       document.querySelectorAll(".nA").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "🔵左：" + match.sideA.name : el.innerText; });
       document.querySelectorAll(".nB").forEach(el => { if (el.id !== "x") el.innerText = el.closest(".set-box") ? "🔴右：" + match.sideB.name : el.innerText; });
 
-      document.querySelector('input[name="gameFormat"][value="bo3"]').checked = true;
+      const koFmt = match.matchType === "ko" ? match.format : "free";   // 淘汰賽依老師設定限制賽制
+      const rBo3 = document.querySelector('input[name="gameFormat"][value="bo3"]');
+      const rBo1 = document.querySelector('input[name="gameFormat"][value="bo1"]');
+      rBo3.disabled = (koFmt === "bo1");
+      rBo1.disabled = (koFmt === "bo3");
+      (koFmt === "bo1" ? rBo1 : rBo3).checked = true;
       ["s1_a", "s1_b", "s2_a", "s2_b", "s3_a", "s3_b"].forEach(id => setVal(id, DEFAULT_SCORE));
       document.getElementById("confirmCheck").checked = true;
       updateSets();
@@ -1557,6 +2029,8 @@
       const totalA = scores.reduce((sum, s) => sum + s.a, 0);
       const totalB = scores.reduce((sum, s) => sum + s.b, 0);
 
+      if (matchCopy.asTeacher) { koTeacherSubmit(matchCopy, scores); return; }
+
       const btn = document.getElementById("saveScoreBtn");
       btn.disabled = true; btn.innerText = "寫入中...";
 
@@ -1581,7 +2055,7 @@
           renderDashboard(currentStudent, currentMatches);
         }
 
-        const msgText = `✅ 賽程成績登錄完成！\n項目：${matchCopy.typeLabel} (第 ${matchCopy.pool} 組)\n對戰：${matchCopy.sideA.name} vs ${matchCopy.sideB.name}\n總分：${res.scoreText}\n勝方：${res.winner}`;
+        const msgText = `✅ 賽程成績登錄完成！\n項目：${matchCopy.matchType === 'ko' ? ('淘汰賽 ' + matchCopy.title + ' ' + matchCopy.roundName) : (matchCopy.typeLabel + ' (第 ' + matchCopy.pool + ' 組)')}\n對戰：${matchCopy.sideA.name} vs ${matchCopy.sideB.name}\n總分：${res.scoreText}\n勝方：${res.winner}`;
 
         const finish = function() {
           alert(`登記成功！勝方：${res.winner}`);
