@@ -344,10 +344,10 @@
           <div class="sub-info" style="font-weight:bold; margin-bottom:4px;">未分配組別名單（<span id="gUnCount">0</span> 人，可勾選後分配）：</div>
           <div id="gUnassigned" style="margin-bottom:8px;"></div>
           <div class="sub-info" style="font-weight:bold; margin-bottom:4px;">已分配名單（點選可修改組別）：</div>
-          <div id="gAssigned" style="margin-bottom:8px;"></div>
-          <div class="sub-info" style="margin-bottom:6px;">已勾選 <span id="gAssignSelCount">0</span> 人</div>
+          <div id="signed" style="margin-bottom:8px;"></div>
+          <div class="sub-info" style="margin-bottom:6px;">已勾選 <span id="signSelCount">0</span> 人</div>
           <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:6px;">
-            <input type="checkbox" id="gAssignInsert" checked style="width:18px; height:18px; accent-color:#06C755;">
+            <input type="checkbox" id="signInsert" checked style="width:18px; height:18px; accent-color:#06C755;">
             <span>分配後同時插入該組賽程（只新增缺少的對戰）</span>
           </label>
           <button type="button" class="rebind-btn" style="background:#06C755; color:#fff;" onclick="assignPool()">✅ 將勾選學生分配／改到「組別編號」</button>
@@ -623,7 +623,7 @@
     const DEFAULT_SCORE = 11;   // 輸入比分的預設值
     const MY_LIFF_ID = "2012562883-jBwg6hLv";
     const MY_BOT_BASIC_ID = "@241jqyyw";
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbzSFFpYmZvB5oZsr_qToRwwmd0wGJXbHjkvdP95vweS0_m4bawM5unCoZIYJCxhdlB0WA/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwWTGP_ve0viFSsYJzil3u4MpWpPPzCSH8rNtfKSfqDQNtaGCTZc7slwH827GZ1mVBXcQ/exec";
 
     let liffReady = false;
     let liffInitError = "";
